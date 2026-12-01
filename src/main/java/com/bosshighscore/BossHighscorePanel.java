@@ -33,8 +33,8 @@ import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.ImageUtil;
 
 /**
- * Search box, selected player card and the Friends / History lists, in the Old School RuneScape look of
- * {@link OsrsTheme}. Only touch it on the Swing thread.
+ * Search box, selected player card and the Friends / History lists, in the look of a {@link PanelTheme}. Only touch
+ * it on the Swing thread.
  */
 class BossHighscorePanel extends PluginPanel
 {
@@ -51,8 +51,9 @@ class BossHighscorePanel extends PluginPanel
 	private static final String FRIENDS = "Friends";
 	private static final String HISTORY = "History";
 
-	private final JButton friendsTab = OsrsTheme.button(FRIENDS);
-	private final JButton historyTab = OsrsTheme.button(HISTORY);
+	private final PanelTheme theme;
+	private final JButton friendsTab;
+	private final JButton historyTab;
 	private final CardLayout tabCards = new CardLayout();
 	private final JPanel tabContent = new JPanel(tabCards);
 
@@ -66,12 +67,15 @@ class BossHighscorePanel extends PluginPanel
 	// The gains period whose per-boss list is open under the expanded player, or null
 	private GainPeriod openPeriod;
 
-	BossHighscorePanel(PanelActions actions)
+	BossHighscorePanel(PanelActions actions, PanelTheme theme)
 	{
 		this.actions = actions;
+		this.theme = theme;
+		this.friendsTab = theme.button(FRIENDS);
+		this.historyTab = theme.button(HISTORY);
 		setLayout(new BorderLayout(0, 8));
 		setBorder(new EmptyBorder(10, 10, 10, 10));
-		setBackground(OsrsTheme.STONE);
+		setBackground(theme.background);
 
 		add(createHeader(), BorderLayout.NORTH);
 		add(createTabs(), BorderLayout.CENTER);
@@ -118,30 +122,30 @@ class BossHighscorePanel extends PluginPanel
 	{
 		searchField.setIcon(IconTextField.Icon.SEARCH);
 		searchField.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 20, 30));
-		searchField.setBackground(OsrsTheme.INSET);
-		searchField.setHoverBackgroundColor(OsrsTheme.STONE_DARK);
-		searchField.setBorder(OsrsTheme.sunken(0));
+		searchField.setBackground(theme.inset);
+		searchField.setHoverBackgroundColor(theme.panel);
+		searchField.setBorder(theme.sunken(0));
 		searchField.addActionListener(e ->
 		{
 			actions.search(searchField.getText());
 			searchField.setText("");
 		});
 
-		JLabel caption = smallLabel("Total boss kills", OsrsTheme.ORANGE);
+		JLabel caption = smallLabel("Total boss kills", theme.accent);
 		selectedNameLabel.setForeground(Color.WHITE);
 		selectedNameLabel.setFont(FontManager.getRunescapeFont());
-		selectedTotalLabel.setForeground(OsrsTheme.YELLOW);
+		selectedTotalLabel.setForeground(theme.count);
 		selectedTotalLabel.setFont(FontManager.getRunescapeBoldFont());
 
 		JPanel card = new JPanel(new BorderLayout(0, 2));
-		card.setBackground(OsrsTheme.STONE_DARK);
-		card.setBorder(OsrsTheme.sunken(6));
+		card.setBackground(theme.panel);
+		card.setBorder(theme.sunken(6));
 		card.add(caption, BorderLayout.NORTH);
 		card.add(selectedNameLabel, BorderLayout.WEST);
 		card.add(selectedTotalLabel, BorderLayout.EAST);
 
 		statusLabel.setFont(FontManager.getRunescapeSmallFont());
-		statusLabel.setForeground(OsrsTheme.MUTED);
+		statusLabel.setForeground(theme.muted);
 
 		JPanel searchAndCard = new JPanel(new BorderLayout(0, 6));
 		searchAndCard.setOpaque(false);
@@ -161,18 +165,18 @@ class BossHighscorePanel extends PluginPanel
 		BufferedImage icon = ImageUtil.loadImageResource(BossHighscorePanel.class, "icon.png");
 		JLabel title = new JLabel("Total Boss KC", new ImageIcon(icon), SwingConstants.CENTER);
 		title.setFont(FontManager.getRunescapeBoldFont());
-		title.setForeground(OsrsTheme.ORANGE);
+		title.setForeground(theme.accent);
 		title.setOpaque(true);
-		title.setBackground(OsrsTheme.STONE_DARK);
-		title.setBorder(OsrsTheme.raised(4));
+		title.setBackground(theme.panel);
+		title.setBorder(theme.raised(4));
 		return title;
 	}
 
 	private JPanel createTabs()
 	{
-		JButton refreshButton = OsrsTheme.button("Refresh friends");
+		JButton refreshButton = theme.button("Refresh friends");
 		refreshButton.addActionListener(e -> actions.refreshFriends());
-		JButton clearButton = OsrsTheme.button("Clear history");
+		JButton clearButton = theme.button("Clear history");
 		clearButton.addActionListener(e -> confirmClearHistory());
 
 		tabContent.setOpaque(false);
@@ -194,11 +198,11 @@ class BossHighscorePanel extends PluginPanel
 		return tabs;
 	}
 
-	private static JPanel listWithButton(JPanel list, JButton button)
+	private JPanel listWithButton(JPanel list, JButton button)
 	{
 		JPanel inset = new JPanel(new BorderLayout());
-		inset.setBackground(OsrsTheme.INSET);
-		inset.setBorder(OsrsTheme.sunken(0));
+		inset.setBackground(theme.inset);
+		inset.setBorder(theme.sunken(0));
 		inset.add(list, BorderLayout.NORTH);
 
 		JPanel content = new JPanel(new BorderLayout(0, 6));
@@ -211,8 +215,8 @@ class BossHighscorePanel extends PluginPanel
 	private void showTab(String tab)
 	{
 		tabCards.show(tabContent, tab);
-		OsrsTheme.styleTab(friendsTab, FRIENDS.equals(tab));
-		OsrsTheme.styleTab(historyTab, HISTORY.equals(tab));
+		theme.styleTab(friendsTab, FRIENDS.equals(tab));
+		theme.styleTab(historyTab, HISTORY.equals(tab));
 	}
 
 	private void rebuild()
@@ -256,7 +260,7 @@ class BossHighscorePanel extends PluginPanel
 		list.removeAll();
 		if (players.isEmpty())
 		{
-			JLabel hint = smallLabel(emptyHint, OsrsTheme.MUTED);
+			JLabel hint = smallLabel(emptyHint, theme.muted);
 			hint.setBorder(new EmptyBorder(6, 6, 6, 6));
 			list.add(hint);
 			return;
@@ -265,14 +269,14 @@ class BossHighscorePanel extends PluginPanel
 		for (int i = 0; i < players.size(); i++)
 		{
 			// Alternating rows, like the hiscores table
-			Color background = i % 2 == 0 ? OsrsTheme.STONE_DARK : OsrsTheme.STONE_ALT;
+			Color background = i % 2 == 0 ? theme.panel : theme.rowAlt;
 			list.add(createRow(String.valueOf(i + 1), players.get(i), removable, background));
 		}
 	}
 
 	private JPanel createRow(String rankText, PlayerTotals player, boolean removable, Color background)
 	{
-		JLabel rankLabel = smallLabel(rankText, OsrsTheme.ORANGE);
+		JLabel rankLabel = smallLabel(rankText, theme.accent);
 		rankLabel.setPreferredSize(new Dimension(16, 0));
 
 		boolean isSelf = player.getName().equalsIgnoreCase(state.getSelf());
@@ -283,10 +287,10 @@ class BossHighscorePanel extends PluginPanel
 		JPanel nameAndUpdated = new JPanel(new GridLayout(2, 1));
 		nameAndUpdated.setOpaque(false);
 		nameAndUpdated.add(nameLabel);
-		nameAndUpdated.add(smallLabel(formatUpdated(player.getUpdatedMillis()), OsrsTheme.MUTED));
+		nameAndUpdated.add(smallLabel(formatUpdated(player.getUpdatedMillis()), theme.muted));
 
 		JLabel totalLabel = new JLabel(formatKills(player.totalKills(state.getCategories())));
-		totalLabel.setForeground(OsrsTheme.YELLOW);
+		totalLabel.setForeground(theme.count);
 		totalLabel.setFont(FontManager.getRunescapeFont());
 
 		JPanel header = new JPanel(new BorderLayout(6, 0));
@@ -349,7 +353,7 @@ class BossHighscorePanel extends PluginPanel
 			BossKills boss = topBosses.get(i);
 			JPanel line = new JPanel(new BorderLayout(6, 0));
 			line.setOpaque(false);
-			line.add(smallLabel((i + 1) + ". " + BossNames.shortName(boss.getBoss()), OsrsTheme.ORANGE), BorderLayout.CENTER);
+			line.add(smallLabel((i + 1) + ". " + BossNames.shortName(boss.getBoss()), theme.accent), BorderLayout.CENTER);
 			line.add(smallLabel(formatKills(boss.getKills()), Color.WHITE), BorderLayout.EAST);
 			list.add(line);
 		}
@@ -369,7 +373,7 @@ class BossHighscorePanel extends PluginPanel
 		// One period open: only its header and per-boss list, so they can't be mixed up with the other periods
 		JPanel header = new JPanel(new BorderLayout(6, 0));
 		header.setOpaque(false);
-		header.add(clickable(smallLabel(openPeriod.getLabel(), OsrsTheme.YELLOW), openPeriod), BorderLayout.WEST);
+		header.add(clickable(smallLabel(openPeriod.getLabel(), theme.count), openPeriod), BorderLayout.WEST);
 		header.add(clickable(gainLabel("Total ", gainFor(gains, openPeriod)), openPeriod), BorderLayout.EAST);
 		gainsPanel.add(header, BorderLayout.NORTH);
 		gainsPanel.add(createBreakdown(gains, openPeriod), BorderLayout.CENTER);
@@ -382,7 +386,7 @@ class BossHighscorePanel extends PluginPanel
 		grid.setOpaque(false);
 		for (GainPeriod period : GainPeriod.values())
 		{
-			grid.add(clickable(smallLabel(period.getLabel(), OsrsTheme.ORANGE), period));
+			grid.add(clickable(smallLabel(period.getLabel(), theme.accent), period));
 		}
 		for (GainPeriod period : GainPeriod.values())
 		{
@@ -396,9 +400,9 @@ class BossHighscorePanel extends PluginPanel
 		return gains.gain(period, state.getCategories(), LocalDate.now(), ZoneId.systemDefault());
 	}
 
-	private static JLabel gainLabel(String prefix, int gain)
+	private JLabel gainLabel(String prefix, int gain)
 	{
-		Color color = gain > 0 ? OsrsTheme.GREEN : OsrsTheme.MUTED;
+		Color color = gain > 0 ? theme.gain : theme.muted;
 		return smallLabel(prefix + "+" + formatKills(gain), color);
 	}
 
@@ -427,12 +431,12 @@ class BossHighscorePanel extends PluginPanel
 		GainBreakdown breakdown = gains.breakdown(period, state.getCategories(), LocalDate.now(), ZoneId.systemDefault());
 		if (breakdown == null)
 		{
-			list.add(smallLabel("Per boss from the next lookups on", OsrsTheme.MUTED));
+			list.add(smallLabel("Per boss from the next lookups on", theme.muted));
 			return list;
 		}
 		if (breakdown.getBosses().isEmpty() && breakdown.getUnknownKills() <= 0)
 		{
-			list.add(smallLabel("No boss kills in this period", OsrsTheme.MUTED));
+			list.add(smallLabel("No boss kills in this period", theme.muted));
 			return list;
 		}
 		for (BossKills boss : breakdown.getBosses())
@@ -446,11 +450,11 @@ class BossHighscorePanel extends PluginPanel
 		return list;
 	}
 
-	private static JPanel breakdownLine(String name, int kills)
+	private JPanel breakdownLine(String name, int kills)
 	{
 		JPanel line = new JPanel(new BorderLayout(6, 0));
 		line.setOpaque(false);
-		line.add(smallLabel(name, OsrsTheme.PALE), BorderLayout.CENTER);
+		line.add(smallLabel(name, theme.pale), BorderLayout.CENTER);
 		line.add(gainLabel("", kills), BorderLayout.EAST);
 		return line;
 	}

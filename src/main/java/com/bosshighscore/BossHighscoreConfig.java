@@ -11,6 +11,18 @@ public interface BossHighscoreConfig extends Config
 {
 	String GROUP = "bosshighscore";
 	String TOP_BOSS_COUNT = "topBossCount";
+	String PANEL_STYLE = "panelStyle";
+
+	@ConfigItem(
+		keyName = PANEL_STYLE,
+		name = "Panel style",
+		description = "Old School RuneScape stone look, or RuneLite's own grey look",
+		position = 0
+	)
+	default PanelStyle panelStyle()
+	{
+		return PanelStyle.OLD_SCHOOL;
+	}
 
 	@Range(min = 1, max = 10)
 	@ConfigItem(

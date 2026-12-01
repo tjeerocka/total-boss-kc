@@ -43,13 +43,22 @@ public class BossHighscorePlugin extends Plugin
 	@Inject
 	private BossLookupMenu bossLookupMenu;
 
+	@Inject
+	private BossHighscoreConfig config;
+
 	private NavigationButton navigationButton;
 
 	@Override
 	protected void startUp()
 	{
 		store.load();
-		BossHighscorePanel panel = new BossHighscorePanel(panelActions());
+		addPanel();
+		friends.start();
+	}
+
+	private void addPanel()
+	{
+		BossHighscorePanel panel = new BossHighscorePanel(panelActions(), config.panelStyle().getTheme());
 		presenter.attach(panel);
 
 		BufferedImage icon = ImageUtil.loadImageResource(getClass(), "icon.png");
@@ -61,7 +70,13 @@ public class BossHighscorePlugin extends Plugin
 			.build();
 		clientToolbar.addNavigation(navigationButton);
 		presenter.render();
-		friends.start();
+	}
+
+	/** A new style means new colours on every part of the panel, so it's simplest to build it again. */
+	private void replacePanel()
+	{
+		clientToolbar.removeNavigation(navigationButton);
+		addPanel();
 	}
 
 	@Override
@@ -94,8 +109,16 @@ public class BossHighscorePlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
+		if (!BossHighscoreConfig.GROUP.equals(event.getGroup()))
+		{
+			return;
+		}
+		if (BossHighscoreConfig.PANEL_STYLE.equals(event.getKey()))
+		{
+			SwingUtilities.invokeLater(this::replacePanel);
+		}
 		// Saved lookups are written to the same group; those already render themselves
-		if (BossHighscoreConfig.GROUP.equals(event.getGroup()) && !PlayerStore.KEYS.contains(event.getKey()))
+		else if (!PlayerStore.KEYS.contains(event.getKey()))
 		{
 			presenter.render();
 		}
