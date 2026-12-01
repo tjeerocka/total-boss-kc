@@ -81,6 +81,20 @@ class PlayerSearch
 		}
 	}
 
+	void carryOverOldName(String typedOldName, String newName)
+	{
+		String oldName = Text.toJagexName(typedOldName);
+		if (store.rename(oldName, newName))
+		{
+			presenter.setStatus("Carried over " + oldName + " to " + newName);
+			presenter.render();
+		}
+		else
+		{
+			presenter.setStatus("Nothing saved under " + oldName);
+		}
+	}
+
 	void removeFromHistory(String name)
 	{
 		store.removeFromHistory(name);

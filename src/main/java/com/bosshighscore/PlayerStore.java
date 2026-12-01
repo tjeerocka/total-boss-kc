@@ -29,13 +29,19 @@ class PlayerStore
 	private static final String HISTORY_KEY = "history";
 	private static final String FRIENDS_KEY = "friends";
 	private static final String GAINS_KEY = "gains";
-	static final Set<String> KEYS = ImmutableSet.of(PLAYERS_KEY, HISTORY_KEY, FRIENDS_KEY, GAINS_KEY);
+	private static final String ACCOUNTS_KEY = "accounts";
+	private static final String SELF_KEY = "self";
+	static final Set<String> KEYS = ImmutableSet.of(PLAYERS_KEY, HISTORY_KEY, FRIENDS_KEY, GAINS_KEY, ACCOUNTS_KEY,
+		SELF_KEY);
 	private static final int HISTORY_LIMIT = 50;
 	private static final Duration KEEP_UNUSED = Duration.ofDays(60);
 	private static final Type PLAYERS_TYPE = new TypeToken<Map<String, PlayerTotals>>()
 	{
 	}.getType();
 	private static final Type GAINS_TYPE = new TypeToken<Map<String, PlayerGains>>()
+	{
+	}.getType();
+	private static final Type ACCOUNTS_TYPE = new TypeToken<Map<String, String>>()
 	{
 	}.getType();
 	private static final Type NAMES_TYPE = new TypeToken<List<String>>()
@@ -49,6 +55,10 @@ class PlayerStore
 	private List<String> history = new ArrayList<>();
 	private List<String> friends = new ArrayList<>();
 	private Map<String, PlayerGains> gains = new HashMap<>();
+	// Account hash -> the name it was last logged in with, to notice your own name changes
+	private Map<String, String> accounts = new HashMap<>();
+	// The name you're logged in with (or were, last time)
+	private String self;
 
 	@Inject
 	PlayerStore(ConfigManager configManager, Gson gson)
@@ -63,6 +73,8 @@ class PlayerStore
 		history = read(HISTORY_KEY, NAMES_TYPE, new ArrayList<>());
 		friends = read(FRIENDS_KEY, NAMES_TYPE, new ArrayList<>());
 		gains = read(GAINS_KEY, GAINS_TYPE, new HashMap<>());
+		accounts = read(ACCOUNTS_KEY, ACCOUNTS_TYPE, new HashMap<>());
+		self = configManager.getConfiguration(BossHighscoreConfig.GROUP, SELF_KEY);
 
 		// Saved by an older version without a boss list: look them up again instead
 		players.values().removeIf(totals -> totals.getBosses() == null);
@@ -144,6 +156,93 @@ class PlayerStore
 	{
 		history.clear();
 		write(HISTORY_KEY, history);
+	}
+
+	/**
+	 * Remembers which name an account is logged in with. When the account had another name before, everything saved
+	 * under the old name moves to the new one.
+	 */
+	synchronized void setSelf(long accountHash, String name)
+	{
+		String previous = accounts.put(Long.toString(accountHash), name);
+		if (previous != null)
+		{
+			rename(previous, name);
+		}
+		self = name;
+		write(ACCOUNTS_KEY, accounts);
+		configManager.setConfiguration(BossHighscoreConfig.GROUP, SELF_KEY, name);
+	}
+
+	synchronized String self()
+	{
+		return self;
+	}
+
+	/**
+	 * Moves everything saved under a player's old name to their new name, so their gains carry on. When the new name was
+	 * already looked up, its latest kills are recorded on top of the old name's gains.
+	 *
+	 * @return false when nothing was saved under the old name
+	 */
+	synchronized boolean rename(String oldName, String newName)
+	{
+		String oldKey = key(oldName);
+		String newKey = key(newName);
+		PlayerTotals oldTotals = players.remove(oldKey);
+		PlayerGains oldGains = gains.remove(oldKey);
+		if (oldKey.equals(newKey) || (oldTotals == null && oldGains == null))
+		{
+			restore(oldKey, oldTotals, oldGains);
+			return false;
+		}
+
+		PlayerTotals newTotals = players.get(newKey);
+		if (newTotals == null && oldTotals != null)
+		{
+			players.put(newKey, new PlayerTotals(newName, oldTotals.getBosses(), oldTotals.getUpdatedMillis()));
+		}
+		if (oldGains != null)
+		{
+			gains.put(newKey, newTotals == null
+				? oldGains
+				: oldGains.record(newTotals.snapshot(), ZoneId.systemDefault()));
+		}
+		history = renamed(history, oldName, newName);
+		friends = renamed(friends, oldName, newName);
+
+		write(PLAYERS_KEY, players);
+		write(GAINS_KEY, gains);
+		write(HISTORY_KEY, history);
+		write(FRIENDS_KEY, friends);
+		return true;
+	}
+
+	private void restore(String key, PlayerTotals totals, PlayerGains playerGains)
+	{
+		if (totals != null)
+		{
+			players.put(key, totals);
+		}
+		if (playerGains != null)
+		{
+			gains.put(key, playerGains);
+		}
+	}
+
+	/** The list with the old name replaced by the new one, each name once. */
+	private static List<String> renamed(List<String> names, String oldName, String newName)
+	{
+		List<String> result = new ArrayList<>();
+		for (String name : names)
+		{
+			String kept = name.equalsIgnoreCase(oldName) ? newName : name;
+			if (result.stream().noneMatch(kept::equalsIgnoreCase))
+			{
+				result.add(kept);
+			}
+		}
+		return result;
 	}
 
 	synchronized void setFriends(List<String> names)

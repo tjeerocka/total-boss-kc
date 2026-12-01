@@ -36,7 +36,8 @@ class PanelPresenter
 			Leaderboard.top(store.history(), categories, Integer.MAX_VALUE),
 			store.gains(),
 			config.topBossCount(),
-			categories);
+			categories,
+			store.self());
 		SwingUtilities.invokeLater(() -> panel.render(state));
 	}
 

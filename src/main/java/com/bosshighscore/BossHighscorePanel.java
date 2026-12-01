@@ -212,7 +212,8 @@ class BossHighscorePanel extends PluginPanel
 		JLabel rankLabel = smallLabel(rankText, ColorScheme.LIGHT_GRAY_COLOR);
 		rankLabel.setPreferredSize(new Dimension(16, 0));
 
-		JLabel nameLabel = new JLabel(player.getName());
+		boolean isSelf = player.getName().equalsIgnoreCase(state.getSelf());
+		JLabel nameLabel = new JLabel(isSelf ? player.getName() + " (me)" : player.getName());
 		nameLabel.setForeground(Color.WHITE);
 
 		JPanel nameAndUpdated = new JPanel(new GridLayout(2, 1));
@@ -407,6 +408,10 @@ class BossHighscorePanel extends PluginPanel
 		refresh.addActionListener(e -> actions.refreshPlayer(name));
 		menu.add(refresh);
 
+		JMenuItem carryOver = new JMenuItem("Carry over old name...");
+		carryOver.addActionListener(e -> askOldName(name));
+		menu.add(carryOver);
+
 		if (removable)
 		{
 			JMenuItem remove = new JMenuItem("Remove from history");
@@ -414,6 +419,17 @@ class BossHighscorePanel extends PluginPanel
 			menu.add(remove);
 		}
 		return menu;
+	}
+
+	private void askOldName(String newName)
+	{
+		String oldName = JOptionPane.showInputDialog(this,
+			"Old name of " + newName + "? Their saved kills and gains move to " + newName + ".",
+			"Carry over old name", JOptionPane.QUESTION_MESSAGE);
+		if (oldName != null && !oldName.trim().isEmpty())
+		{
+			actions.carryOverOldName(oldName.trim(), newName);
+		}
 	}
 
 	private void toggle(String name)

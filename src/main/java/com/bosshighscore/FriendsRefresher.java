@@ -108,6 +108,7 @@ class FriendsRefresher
 			presenter.setStatus("Log in to refresh your friends");
 			return;
 		}
+		carryOverNameChanges();
 		store.setFriends(names);
 
 		long now = System.currentTimeMillis();
@@ -157,6 +158,31 @@ class FriendsRefresher
 			return true;
 		}
 		return known.isStale(now, known.hasBossKills() ? maxAge : NO_KILLS_REFRESH);
+	}
+
+	/** Moves saved kills and gains to the new name of anyone who changed names: you (by account) and your friends. */
+	private void carryOverNameChanges()
+	{
+		Player localPlayer = client.getLocalPlayer();
+		long accountHash = client.getAccountHash();
+		if (localPlayer != null && localPlayer.getName() != null && accountHash != -1)
+		{
+			store.setSelf(accountHash, Text.toJagexName(localPlayer.getName()));
+		}
+
+		NameableContainer<Friend> container = client.getFriendContainer();
+		if (container == null)
+		{
+			return;
+		}
+		for (Friend friend : container.getMembers())
+		{
+			String previousName = friend.getPrevName();
+			if (previousName != null && !previousName.isEmpty())
+			{
+				store.rename(Text.toJagexName(previousName), Text.toJagexName(friend.getName()));
+			}
+		}
 	}
 
 	/** You plus your friends list, or empty while it hasn't loaded. */
