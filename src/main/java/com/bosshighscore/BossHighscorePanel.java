@@ -51,6 +51,8 @@ class BossHighscorePanel extends PluginPanel
 
 	private PanelState state = PanelState.EMPTY;
 	private String selectedName;
+	// A lookup from another world's hiscores, shown on the card but not in the lists; null otherwise
+	private PlayerTotals unsaved;
 	private String expandedName;
 	// The gains period whose per-boss list is open under the expanded player, or null
 	private GainPeriod openPeriod;
@@ -76,6 +78,7 @@ class BossHighscorePanel extends PluginPanel
 	/** Shows the player in the tab they belong to: Friends for friends, History for everyone else. */
 	void select(String name, boolean friend)
 	{
+		unsaved = null;
 		selectedName = name;
 		expandedName = name;
 		tabGroup.select(friend ? friendsTab : historyTab);
@@ -83,8 +86,15 @@ class BossHighscorePanel extends PluginPanel
 	}
 
 	/** For a searched player without boss kills: shown on the card, not added to a list. */
+	void showUnsaved(PlayerTotals totals)
+	{
+		unsaved = totals;
+		rebuild();
+	}
+
 	void showWithoutKills(String name)
 	{
+		unsaved = null;
 		selectedName = name;
 		expandedName = null;
 		rebuild();
@@ -174,6 +184,13 @@ class BossHighscorePanel extends PluginPanel
 
 	private void showSelected()
 	{
+		if (unsaved != null)
+		{
+			selectedNameLabel.setText(unsaved.getName());
+			selectedTotalLabel.setText(formatKills(unsaved.totalKills(state.getCategories())));
+			return;
+		}
+
 		PlayerTotals selected = Stream.concat(state.getFriends().stream(), state.getHistory().stream())
 			.filter(player -> player.getName().equalsIgnoreCase(selectedName))
 			.findFirst()
@@ -419,6 +436,7 @@ class BossHighscorePanel extends PluginPanel
 
 	private void toggle(String name)
 	{
+		unsaved = null;
 		boolean wasExpanded = name.equalsIgnoreCase(expandedName);
 		expandedName = wasExpanded ? null : name;
 		openPeriod = null;

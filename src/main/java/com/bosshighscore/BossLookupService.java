@@ -12,6 +12,7 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.hiscore.HiscoreClient;
+import net.runelite.client.hiscore.HiscoreEndpoint;
 import net.runelite.client.hiscore.HiscoreResult;
 
 /**
@@ -44,7 +45,8 @@ class BossLookupService
 	 *
 	 * @return false when on cooldown; the search is dropped, not queued
 	 */
-	boolean lookupSearch(String name, Consumer<PlayerTotals> onFound, Consumer<String> onMissing)
+	boolean lookupSearch(String name, HiscoreEndpoint endpoint, Consumer<PlayerTotals> onFound,
+		Consumer<String> onMissing)
 	{
 		long now = System.currentTimeMillis();
 		long previous = lastSearchMillis.get();
@@ -52,7 +54,7 @@ class BossLookupService
 		{
 			return false;
 		}
-		executor.execute(() -> lookup(name, onFound, onMissing));
+		executor.execute(() -> lookup(name, endpoint, onFound, onMissing));
 		return true;
 	}
 
@@ -81,16 +83,17 @@ class BossLookupService
 		executor.schedule(() ->
 		{
 			queued.remove(key);
-			lookup(name, onFound, onMissing);
+			lookup(name, HiscoreEndpoint.NORMAL, onFound, onMissing);
 		}, slot - now, TimeUnit.MILLISECONDS);
 	}
 
-	private void lookup(String name, Consumer<PlayerTotals> onFound, Consumer<String> onMissing)
+	private void lookup(String name, HiscoreEndpoint endpoint, Consumer<PlayerTotals> onFound,
+		Consumer<String> onMissing)
 	{
 		PlayerTotals totals;
 		try
 		{
-			HiscoreResult result = hiscoreClient.lookup(name);
+			HiscoreResult result = hiscoreClient.lookup(name, endpoint);
 			if (result == null)
 			{
 				onMissing.accept(name);

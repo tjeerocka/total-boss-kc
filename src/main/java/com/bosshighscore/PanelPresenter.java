@@ -51,6 +51,12 @@ class PanelPresenter
 		SwingUtilities.invokeLater(() -> panel.select(name, friend));
 	}
 
+	/** A lookup from another world's hiscores: shown on the card only. */
+	void showUnsaved(PlayerTotals totals)
+	{
+		SwingUtilities.invokeLater(() -> panel.showUnsaved(totals));
+	}
+
 	void showWithoutKills(String name)
 	{
 		SwingUtilities.invokeLater(() -> panel.showWithoutKills(name));

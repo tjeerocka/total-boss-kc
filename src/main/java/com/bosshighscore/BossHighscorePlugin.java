@@ -128,7 +128,7 @@ public class BossHighscorePlugin extends Plugin
 			@Override
 			public void refreshPlayer(String name)
 			{
-				search.lookUp(name);
+				search.refresh(name);
 			}
 
 			@Override

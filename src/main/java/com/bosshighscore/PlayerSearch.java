@@ -3,9 +3,15 @@ package com.bosshighscore;
 import java.time.Duration;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import net.runelite.api.Client;
+import net.runelite.client.hiscore.HiscoreEndpoint;
 import net.runelite.client.util.Text;
 
-/** Searching a player (search box, Boss lookup, right-click Refresh) and the search history. */
+/**
+ * Searching a player (search box, Boss lookup, right-click Refresh) and the search history. On a world with its own
+ * hiscores (Leagues, Deadman, ...) it looks there instead, and shows the result without saving it, so those kills
+ * never mix with the normal hiscores' History and gains.
+ */
 @Singleton
 class PlayerSearch
 {
@@ -16,10 +22,13 @@ class PlayerSearch
 	private final BossLookupService lookups;
 	private final SearchCountdown searchCountdown;
 	private final PanelPresenter presenter;
+	private final Client client;
 
 	@Inject
-	PlayerSearch(PlayerStore store, BossLookupService lookups, SearchCountdown searchCountdown, PanelPresenter presenter)
+	PlayerSearch(PlayerStore store, BossLookupService lookups, SearchCountdown searchCountdown, PanelPresenter presenter,
+		Client client)
 	{
+		this.client = client;
 		this.store = store;
 		this.lookups = lookups;
 		this.searchCountdown = searchCountdown;
@@ -31,6 +40,12 @@ class PlayerSearch
 		String name = Text.toJagexName(typedName.trim());
 		if (name.isEmpty())
 		{
+			return;
+		}
+		HiscoreEndpoint hiscores = currentHiscores();
+		if (hiscores != HiscoreEndpoint.NORMAL)
+		{
+			lookUpWithoutSaving(name, hiscores);
 			return;
 		}
 
@@ -53,15 +68,18 @@ class PlayerSearch
 			return;
 		}
 
-		lookUp(name);
+		refresh(name);
 	}
 
-	/** Asks the hiscores now, skipping the saved result; waits out the cooldown first if needed. */
-	void lookUp(String name)
+	/**
+	 * Asks the normal hiscores now, skipping the saved result; waits out the cooldown first if needed. Used for the
+	 * panel's right-click Refresh too, which is about saved players, so always the normal hiscores.
+	 */
+	void refresh(String name)
 	{
 		// Set before starting, so a fast result can't be overwritten by it
 		presenter.setStatus("Looking up " + name + "...");
-		boolean started = lookups.lookupSearch(name, totals ->
+		boolean started = lookups.lookupSearch(name, HiscoreEndpoint.NORMAL, totals ->
 		{
 			store.put(totals);
 			if (totals.hasBossKills())
@@ -77,8 +95,30 @@ class PlayerSearch
 
 		if (!started)
 		{
-			searchCountdown.searchAfterCooldown(name, presenter::setStatus, this::lookUp);
+			searchCountdown.searchAfterCooldown(name, presenter::setStatus, this::refresh);
 		}
+	}
+
+	private void lookUpWithoutSaving(String name, HiscoreEndpoint hiscores)
+	{
+		String label = hiscores.getName() + " hiscores";
+		presenter.setStatus("Looking up " + name + " on the " + label + "...");
+		boolean started = lookups.lookupSearch(name, hiscores, totals ->
+		{
+			presenter.setStatus(label + ", not saved");
+			presenter.showUnsaved(totals);
+		}, missing -> presenter.setStatus("No " + label + " found for " + missing));
+
+		if (!started)
+		{
+			searchCountdown.searchAfterCooldown(name, presenter::setStatus, waited -> lookUpWithoutSaving(waited, hiscores));
+		}
+	}
+
+	/** The hiscores of the world you're on: Leagues on a Leagues world, normal on a normal world or when logged out. */
+	private HiscoreEndpoint currentHiscores()
+	{
+		return HiscoreEndpoint.fromWorldTypes(client.getWorldType());
 	}
 
 	void removeFromHistory(String name)
