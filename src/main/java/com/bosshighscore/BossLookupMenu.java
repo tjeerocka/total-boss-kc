@@ -19,18 +19,20 @@ class BossLookupMenu
 
 	private final Client client;
 	private final PlayerSearch search;
+	private final BossHighscoreConfig config;
 
 	@Inject
-	BossLookupMenu(Client client, PlayerSearch search)
+	BossLookupMenu(Client client, PlayerSearch search, BossHighscoreConfig config)
 	{
 		this.client = client;
 		this.search = search;
+		this.config = config;
 	}
 
 	/** @param openPanel shows the side panel; called on the client thread */
 	void onMenuEntryAdded(MenuEntryAdded event, Runnable openPanel)
 	{
-		if (!PLAYER_NAME_OPTIONS.contains(Text.removeTags(event.getOption())))
+		if (!config.bossLookupMenu() || !PLAYER_NAME_OPTIONS.contains(Text.removeTags(event.getOption())))
 		{
 			return;
 		}

@@ -36,6 +36,17 @@ public interface BossHighscoreConfig extends Config
 		return 6;
 	}
 
+	@ConfigItem(
+		keyName = "bossLookupMenu",
+		name = "Boss lookup menu option",
+		description = "Adds 'Boss lookup' when right-clicking a player in chat, the friends list or the world",
+		position = 3
+	)
+	default boolean bossLookupMenu()
+	{
+		return true;
+	}
+
 	@ConfigSection(
 		name = "Bosses counted",
 		description = "Which bosses count toward totals, top bosses and gains",
