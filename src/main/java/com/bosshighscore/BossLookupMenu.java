@@ -6,6 +6,7 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
 import net.runelite.api.MenuAction;
+import net.runelite.api.MenuEntry;
 import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.client.util.Text;
 
@@ -38,13 +39,12 @@ class BossLookupMenu
 		}
 
 		String name = MenuTargets.playerName(event.getTarget());
-		if (name.isEmpty())
+		if (name.isEmpty() || alreadyAdded(event.getTarget()))
 		{
 			return;
 		}
 
-		// Index 0 is Cancel at the bottom, so 1 puts it last, right above Cancel
-		client.createMenuEntry(1)
+		client.createMenuEntry(belowPlayersOptions(event.getTarget()))
 			.setOption(LOOKUP_OPTION)
 			.setTarget(event.getTarget())
 			.setType(MenuAction.RUNELITE)
@@ -53,5 +53,35 @@ class BossLookupMenu
 				openPanel.run();
 				search.search(name);
 			});
+	}
+
+	/** Some menus (chat, friends list) have several of the options above for the same player. */
+	private boolean alreadyAdded(String target)
+	{
+		for (MenuEntry entry : client.getMenuEntries())
+		{
+			if (LOOKUP_OPTION.equals(entry.getOption()) && target.equals(entry.getTarget()))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Where to insert so the option shows as that player's last option (under their Report), not at the very bottom.
+	 * Entries are stored bottom first: index 0 is Cancel.
+	 */
+	private int belowPlayersOptions(String target)
+	{
+		MenuEntry[] entries = client.getMenuEntries();
+		for (int i = 1; i < entries.length; i++)
+		{
+			if (target.equals(entries[i].getTarget()))
+			{
+				return i;
+			}
+		}
+		return 1;
 	}
 }
