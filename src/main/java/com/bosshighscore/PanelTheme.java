@@ -13,7 +13,7 @@ import net.runelite.client.ui.FontManager;
 final class PanelTheme
 {
 	static final PanelTheme RUNELITE = new PanelTheme(
-		ColorScheme.DARK_GRAY_COLOR, ColorScheme.DARKER_GRAY_COLOR, ColorScheme.DARKER_GRAY_COLOR,
+		ColorScheme.DARK_GRAY_COLOR, ColorScheme.DARKER_GRAY_COLOR, ColorScheme.DARK_GRAY_HOVER_COLOR,
 		ColorScheme.DARK_GRAY_COLOR, ColorScheme.LIGHT_GRAY_COLOR, ColorScheme.BRAND_ORANGE,
 		ColorScheme.PROGRESS_COMPLETE_COLOR, ColorScheme.LIGHT_GRAY_COLOR, ColorScheme.LIGHT_GRAY_COLOR,
 		null, null, ColorScheme.DARKER_GRAY_COLOR, ColorScheme.LIGHT_GRAY_COLOR,

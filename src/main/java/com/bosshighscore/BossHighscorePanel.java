@@ -122,8 +122,9 @@ class BossHighscorePanel extends PluginPanel
 	{
 		searchField.setIcon(IconTextField.Icon.SEARCH);
 		searchField.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 20, 30));
-		searchField.setBackground(theme.inset);
-		searchField.setHoverBackgroundColor(theme.panel);
+		// Panel colour, not the inset one: in the RuneLite look the inset matches the background and the box would vanish
+		searchField.setBackground(theme.panel);
+		searchField.setHoverBackgroundColor(theme.rowAlt);
 		searchField.setBorder(theme.sunken(0));
 		searchField.addActionListener(e ->
 		{
