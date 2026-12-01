@@ -5,7 +5,7 @@ RuneLite plugin. The official hiscores have no total boss kill count, so this ad
 - Side panel: search a player for their total boss kills
 - Friends tab: you and your friends ranked by total (top 20), refreshed on login when older than the configured hours
 - History tab: players you searched, most kills first. Right-click to remove one, or clear them all
-- Right-click a name in either tab to refresh just that player, or to carry over their old name after a name change
+- Right-click a name in either tab to refresh just that player
 - Name changes of you and your friends are picked up automatically; your own name shows as (me)
 - Left-click a name for their top bosses (count set in config) and gains: today, this week, month and year
 - Click Today, Week, Month or Year to see every boss that went up in that period

@@ -132,12 +132,6 @@ public class BossHighscorePlugin extends Plugin
 			}
 
 			@Override
-			public void carryOverOldName(String oldName, String newName)
-			{
-				search.carryOverOldName(oldName, newName);
-			}
-
-			@Override
 			public void removeFromHistory(String name)
 			{
 				search.removeFromHistory(name);
