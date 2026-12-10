@@ -15,8 +15,10 @@ import net.runelite.client.util.Text;
 class BossLookupMenu
 {
 	private static final String LOOKUP_OPTION = "Boss lookup";
-	// Options that only show up on player names: chat, friends list, clan/friends chat and players in the world
-	private static final Set<String> PLAYER_NAME_OPTIONS = ImmutableSet.of("Message", "Add ignore", "Remove friend", "Trade with");
+	// Options that only show up on player names: chat, friends list, clan/friends chat and players in the world.
+	// Not only "Trade with": accounts that can't trade yet (new accounts) don't get that option on other players.
+	private static final Set<String> PLAYER_NAME_OPTIONS = ImmutableSet.of("Message", "Add ignore", "Remove friend",
+		"Trade with", "Follow", "Report");
 
 	private final Client client;
 	private final PlayerSearch search;
