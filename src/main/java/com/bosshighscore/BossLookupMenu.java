@@ -1,6 +1,7 @@
 package com.bosshighscore;
 
 import com.google.common.collect.ImmutableSet;
+import java.util.EnumSet;
 import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -15,10 +16,15 @@ import net.runelite.client.util.Text;
 class BossLookupMenu
 {
 	private static final String LOOKUP_OPTION = "Boss lookup";
-	// Options that only show up on player names: chat, friends list, clan/friends chat and players in the world.
-	// Not only "Trade with": accounts that can't trade yet (new accounts) don't get that option on other players.
-	private static final Set<String> PLAYER_NAME_OPTIONS = ImmutableSet.of("Message", "Add ignore", "Remove friend",
-		"Trade with", "Follow", "Report");
+	// Options that only show up on player names: chat, friends list, clan and friends chat
+	private static final Set<String> NAME_OPTIONS = ImmutableSet.of("Message", "Add ignore", "Remove friend");
+	// Options on players in the world. Not only "Trade with": it can be hidden or missing (accounts that can't trade).
+	// NPCs have Follow too, so these only count on player menu entries.
+	private static final Set<String> WORLD_PLAYER_OPTIONS = ImmutableSet.of("Trade with", "Follow", "Report");
+	private static final Set<MenuAction> PLAYER_ACTIONS = EnumSet.of(
+		MenuAction.PLAYER_FIRST_OPTION, MenuAction.PLAYER_SECOND_OPTION, MenuAction.PLAYER_THIRD_OPTION,
+		MenuAction.PLAYER_FOURTH_OPTION, MenuAction.PLAYER_FIFTH_OPTION, MenuAction.PLAYER_SIXTH_OPTION,
+		MenuAction.PLAYER_SEVENTH_OPTION, MenuAction.PLAYER_EIGHTH_OPTION);
 
 	private final Client client;
 	private final PlayerSearch search;
@@ -35,7 +41,7 @@ class BossLookupMenu
 	/** @param openPanel shows the side panel; called on the client thread */
 	void onMenuEntryAdded(MenuEntryAdded event, Runnable openPanel)
 	{
-		if (!config.bossLookupMenu() || !PLAYER_NAME_OPTIONS.contains(Text.removeTags(event.getOption())))
+		if (!config.bossLookupMenu() || !isOnPlayer(event))
 		{
 			return;
 		}
@@ -55,6 +61,16 @@ class BossLookupMenu
 				openPanel.run();
 				search.search(name);
 			});
+	}
+
+	private static boolean isOnPlayer(MenuEntryAdded event)
+	{
+		String option = Text.removeTags(event.getOption());
+		if (NAME_OPTIONS.contains(option))
+		{
+			return true;
+		}
+		return WORLD_PLAYER_OPTIONS.contains(option) && PLAYER_ACTIONS.contains(event.getMenuEntry().getType());
 	}
 
 	/** Some menus (chat, friends list) have several of the options above for the same player. */
