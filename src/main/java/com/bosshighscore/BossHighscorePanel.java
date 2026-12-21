@@ -221,7 +221,7 @@ class BossHighscorePanel extends PluginPanel
 
 	private void rebuild()
 	{
-		fillList(friendsList, state.visibleFriends(), false, "Log in to load your friends list");
+		fillList(friendsList, state.getFriends(), false, "Log in to load your friends list");
 		fillList(historyList, state.getHistory(), true, "Search a player to start");
 		showSelected();
 		revalidate();

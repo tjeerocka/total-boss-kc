@@ -3,7 +3,7 @@
 RuneLite plugin. The official hiscores have no total boss kill count, so this adds it up.
 
 - Side panel: search a player for their total boss kills
-- Friends tab: you and your friends ranked by total (top 20), refreshed on login when older than the configured hours
+- Friends tab: you and all your friends ranked by total, refreshed on login when older than the configured hours
 - History tab: players you searched, most kills first. Right-click to remove one, or clear them all
 - Right-click a name in either tab to refresh just that player
 - On Leagues, Deadman and other worlds with their own hiscores, searches and Boss lookup use those hiscores; the result is shown but not saved

@@ -11,8 +11,6 @@ import lombok.Value;
 @Value
 class PanelState
 {
-	private static final int FRIENDS_SHOWN = 20;
-
 	static final PanelState EMPTY = new PanelState(
 		Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(), 5, Collections.emptySet(), null);
 
@@ -23,12 +21,6 @@ class PanelState
 	Set<BossCategory> categories;
 	/** The name you're logged in with, or null. */
 	String self;
-
-	// Only the Friends tab is capped. The card can show any searched friend.
-	List<PlayerTotals> visibleFriends()
-	{
-		return friends.subList(0, Math.min(FRIENDS_SHOWN, friends.size()));
-	}
 
 	PlayerTotals findPlayer(String name)
 	{
