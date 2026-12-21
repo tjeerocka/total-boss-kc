@@ -149,6 +149,15 @@ public class PlayerGains
 			.orElse(null);
 	}
 
+	/** The oldest lookup these gains still know of. */
+	long firstLookupMillis()
+	{
+		return baselines.values().stream()
+			.mapToLong(KillSnapshot::getMillis)
+			.min()
+			.orElse(latest.getMillis());
+	}
+
 	private static LocalDate day(KillSnapshot snapshot, ZoneId zone)
 	{
 		return Instant.ofEpochMilli(snapshot.getMillis()).atZone(zone).toLocalDate();

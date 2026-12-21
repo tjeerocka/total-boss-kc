@@ -1,11 +1,10 @@
 package com.bosshighscore;
 
 import static org.junit.Assert.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.Map;
 import net.runelite.client.hiscore.HiscoreResult;
 import net.runelite.client.hiscore.HiscoreSkill;
 import net.runelite.client.hiscore.HiscoreSkillType;
@@ -19,12 +18,11 @@ public class BossTotalsTest
 	@Test
 	public void keepsRankedBossesMostKillsFirst()
 	{
-		HiscoreResult result = mock(HiscoreResult.class);
-		when(result.getSkill(any())).thenReturn(UNRANKED);
-		when(result.getSkill(HiscoreSkill.ZULRAH)).thenReturn(new Skill(1, 129, -1));
-		when(result.getSkill(HiscoreSkill.WINTERTODT)).thenReturn(new Skill(1, 515, -1));
+		Map<HiscoreSkill, Skill> skills = everySkill(UNRANKED);
+		skills.put(HiscoreSkill.ZULRAH, new Skill(1, 129, -1));
+		skills.put(HiscoreSkill.WINTERTODT, new Skill(1, 515, -1));
 
-		PlayerTotals totals = BossTotals.from("tjeerocka", result, 42);
+		PlayerTotals totals = BossTotals.from("tjeerocka", new HiscoreResult("tjeerocka", skills), 42);
 
 		assertEquals(Arrays.asList(
 			new BossKills(HiscoreSkill.WINTERTODT.getName(), 515),
@@ -36,8 +34,7 @@ public class BossTotalsTest
 	@Test
 	public void ignoresSkillsAndActivities()
 	{
-		HiscoreResult result = mock(HiscoreResult.class);
-		when(result.getSkill(any())).thenReturn(new Skill(1, 99, 13_034_431));
+		HiscoreResult result = new HiscoreResult("x", everySkill(new Skill(1, 99, 13_034_431)));
 
 		PlayerTotals totals = BossTotals.from("x", result, 0);
 
@@ -45,5 +42,15 @@ public class BossTotalsTest
 			.filter(skill -> skill.getType() == HiscoreSkillType.BOSS)
 			.count();
 		assertEquals(bossCount * 99, totals.totalKills(EnumSet.allOf(BossCategory.class)));
+	}
+
+	private static Map<HiscoreSkill, Skill> everySkill(Skill entry)
+	{
+		Map<HiscoreSkill, Skill> skills = new EnumMap<>(HiscoreSkill.class);
+		for (HiscoreSkill skill : HiscoreSkill.values())
+		{
+			skills.put(skill, entry);
+		}
+		return skills;
 	}
 }

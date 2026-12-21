@@ -1,7 +1,6 @@
 package com.bosshighscore;
 
 import com.google.common.collect.ImmutableSet;
-import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
 import java.time.Duration;
@@ -17,34 +16,18 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import lombok.extern.slf4j.Slf4j;
-import net.runelite.client.config.ConfigManager;
 
-/**
- * Looked-up totals, search history and the last seen friends list, saved in the RuneLite config. Searches and other
- * single changes save at once; friends refreshes keep their lookups in memory until {@link #saveBatch()}, because
- * saving rewrites every player and their gains (megabytes with a few hundred friends).
- */
-@Slf4j
+/** Looked-up totals and gains, the search history and the last seen friends list. Every change is saved at once. */
 @Singleton
 class PlayerStore
 {
-	private static final String PLAYERS_KEY = "players";
 	private static final String HISTORY_KEY = "history";
 	private static final String FRIENDS_KEY = "friends";
-	private static final String GAINS_KEY = "gains";
 	private static final String ACCOUNTS_KEY = "accounts";
 	private static final String SELF_KEY = "self";
-	static final Set<String> KEYS = ImmutableSet.of(PLAYERS_KEY, HISTORY_KEY, FRIENDS_KEY, GAINS_KEY, ACCOUNTS_KEY,
-		SELF_KEY);
+	private static final Set<String> KEYS = ImmutableSet.of(HISTORY_KEY, FRIENDS_KEY, ACCOUNTS_KEY, SELF_KEY);
 	private static final int HISTORY_LIMIT = 50;
 	private static final Duration KEEP_UNUSED = Duration.ofDays(60);
-	private static final Type PLAYERS_TYPE = new TypeToken<Map<String, PlayerTotals>>()
-	{
-	}.getType();
-	private static final Type GAINS_TYPE = new TypeToken<Map<String, PlayerGains>>()
-	{
-	}.getType();
 	private static final Type ACCOUNTS_TYPE = new TypeToken<Map<String, String>>()
 	{
 	}.getType();
@@ -52,124 +35,113 @@ class PlayerStore
 	{
 	}.getType();
 
-	private final ConfigManager configManager;
-	private final Gson gson;
+	private final ConfigJson config;
+	private final SavedPlayers savedPlayers;
 
-	private Map<String, PlayerTotals> players = new HashMap<>();
+	private Map<String, SavedPlayer> players = new HashMap<>();
 	private List<String> history = new ArrayList<>();
 	private List<String> friends = new ArrayList<>();
-	private Map<String, PlayerGains> gains = new HashMap<>();
 	// Account hash -> the name it was last logged in with, to notice your own name changes
 	private Map<String, String> accounts = new HashMap<>();
 	// The name you're logged in with (or were, last time)
 	private String self;
-	// Batched lookups in memory that aren't saved yet
-	private boolean batchUnsaved;
-	// After close(), late lookups from the shutting-down plugin must not write anything
-	private boolean closed;
 
 	@Inject
-	PlayerStore(ConfigManager configManager, Gson gson)
+	PlayerStore(ConfigJson config, SavedPlayers savedPlayers)
 	{
-		this.configManager = configManager;
-		this.gson = gson;
+		this.config = config;
+		this.savedPlayers = savedPlayers;
 	}
 
+	/** Whether a key in the plugin's config group is saved data rather than a setting. */
+	static boolean isSavedData(String configKey)
+	{
+		return KEYS.contains(configKey) || SavedPlayers.isKey(configKey);
+	}
+
+	/** Replaces everything in memory with what the active RuneLite profile has saved. */
 	synchronized void load()
 	{
-		players = read(PLAYERS_KEY, PLAYERS_TYPE, new HashMap<>());
-		history = read(HISTORY_KEY, NAMES_TYPE, new ArrayList<>());
-		friends = read(FRIENDS_KEY, NAMES_TYPE, new ArrayList<>());
-		gains = read(GAINS_KEY, GAINS_TYPE, new HashMap<>());
-		accounts = read(ACCOUNTS_KEY, ACCOUNTS_TYPE, new HashMap<>());
-		self = configManager.getConfiguration(BossHighscoreConfig.GROUP, SELF_KEY);
-		batchUnsaved = false;
-		closed = false;
-
-		// Saved by an older version without a boss list: look them up again instead
-		players.values().removeIf(totals -> totals.getBosses() == null);
+		config.open();
+		players = savedPlayers.load();
+		history = orElse(config.read(HISTORY_KEY, NAMES_TYPE), new ArrayList<>());
+		friends = orElse(config.read(FRIENDS_KEY, NAMES_TYPE), new ArrayList<>());
+		accounts = orElse(config.read(ACCOUNTS_KEY, ACCOUNTS_TYPE), new HashMap<>());
+		self = config.readText(SELF_KEY);
 		pruneUnused();
+	}
+
+	/** Stops all saving, for when the plugin shuts down. {@link #load()} opens it again. */
+	synchronized void close()
+	{
+		config.close();
 	}
 
 	synchronized PlayerTotals get(String name)
 	{
-		return players.get(key(name));
+		SavedPlayer player = players.get(key(name));
+		return player == null ? null : player.getTotals();
 	}
 
 	/** Saves the lookup and moves the player's gain baselines along with it. */
 	synchronized void put(PlayerTotals totals)
 	{
-		record(totals, false);
-		savePlayers();
-	}
-
-	/**
-	 * For a friends refresh: like {@link #put}, but only in memory until {@link #saveBatch()}.
-	 *
-	 * @param atMidnight the midnight lookup becomes the starting point of the day (and week, month, year) that began
-	 */
-	synchronized void putBatched(PlayerTotals totals, boolean atMidnight)
-	{
-		record(totals, atMidnight);
-		batchUnsaved = true;
-	}
-
-	/** Saves the batched lookups, if there are any. */
-	synchronized void saveBatch()
-	{
-		if (batchUnsaved)
-		{
-			savePlayers();
-		}
-	}
-
-	/** Saves what is left and stops all saving, for when the plugin shuts down. {@link #load()} opens it again. */
-	synchronized void close()
-	{
-		saveBatch();
-		closed = true;
-	}
-
-	private void record(PlayerTotals totals, boolean atMidnight)
-	{
-		String key = key(totals.getName());
-		players.put(key, totals);
-
+		PlayerGains previous = gainsOf(totals.getName());
 		KillSnapshot snapshot = totals.snapshot();
-		PlayerGains previous = gains.get(key);
-		ZoneId zone = ZoneId.systemDefault();
-		if (previous == null)
-		{
-			gains.put(key, PlayerGains.first(snapshot));
-		}
-		else
-		{
-			gains.put(key, atMidnight ? previous.recordPeriodStart(snapshot, zone) : previous.record(snapshot, zone));
-		}
+		save(totals, previous == null
+			? PlayerGains.first(snapshot)
+			: previous.record(snapshot, ZoneId.systemDefault()));
 	}
 
-	// Writes every player and their gains, batched lookups included
-	private void savePlayers()
+	/** For the midnight lookup: it becomes the starting point of the day (and week, month, year) that just began. */
+	synchronized void putAtMidnight(PlayerTotals totals)
 	{
-		write(PLAYERS_KEY, players);
-		write(GAINS_KEY, gains);
-		batchUnsaved = false;
+		PlayerGains previous = gainsOf(totals.getName());
+		KillSnapshot snapshot = totals.snapshot();
+		save(totals, previous == null
+			? PlayerGains.first(snapshot)
+			: previous.recordPeriodStart(snapshot, ZoneId.systemDefault()));
 	}
 
-	/** Keyed like {@link #key(String)}. */
+	private void save(PlayerTotals totals, PlayerGains gains)
+	{
+		save(key(totals.getName()), new SavedPlayer(totals, gains));
+	}
+
+	private void save(String key, SavedPlayer player)
+	{
+		players.put(key, player);
+		savedPlayers.save(key, player);
+	}
+
 	/**
 	 * True when the player's last lookup was saved before gains per boss existed. Looking them up once more gives
 	 * their gains a per-boss starting point straight away instead of waiting out the refresh time.
 	 */
 	synchronized boolean lacksBossDetail(String name)
 	{
-		PlayerGains playerGains = gains.get(key(name));
-		return playerGains != null && !playerGains.getLatest().hasBossDetail();
+		PlayerGains gains = gainsOf(name);
+		return gains != null && !gains.getLatest().hasBossDetail();
 	}
 
+	/** By {@link #key(String)}. */
 	synchronized Map<String, PlayerGains> gains()
 	{
-		return new HashMap<>(gains);
+		Map<String, PlayerGains> gains = new HashMap<>();
+		players.forEach((key, player) ->
+		{
+			if (player.getGains() != null)
+			{
+				gains.put(key, player.getGains());
+			}
+		});
+		return gains;
+	}
+
+	private PlayerGains gainsOf(String name)
+	{
+		SavedPlayer player = players.get(key(name));
+		return player == null ? null : player.getGains();
 	}
 
 	synchronized void addToHistory(String name)
@@ -180,19 +152,19 @@ class PlayerStore
 		{
 			history = new ArrayList<>(history.subList(0, HISTORY_LIMIT));
 		}
-		write(HISTORY_KEY, history);
+		config.write(HISTORY_KEY, history);
 	}
 
 	synchronized void removeFromHistory(String name)
 	{
 		history.removeIf(name::equalsIgnoreCase);
-		write(HISTORY_KEY, history);
+		config.write(HISTORY_KEY, history);
 	}
 
 	synchronized void clearHistory()
 	{
 		history.clear();
-		write(HISTORY_KEY, history);
+		config.write(HISTORY_KEY, history);
 	}
 
 	/**
@@ -207,11 +179,8 @@ class PlayerStore
 			rename(previous, name);
 		}
 		self = name;
-		write(ACCOUNTS_KEY, accounts);
-		if (!closed)
-		{
-			configManager.setConfiguration(BossHighscoreConfig.GROUP, SELF_KEY, name);
-		}
+		config.write(ACCOUNTS_KEY, accounts);
+		config.writeText(SELF_KEY, name);
 	}
 
 	synchronized String self()
@@ -223,50 +192,49 @@ class PlayerStore
 	 * Moves everything saved under a player's old name to their new name, so their gains carry on. When the new name was
 	 * already looked up, its latest kills are recorded on top of the old name's gains.
 	 *
-	 * @return false when nothing was saved under the old name
+	 * @return false when there was nothing to move: nothing saved, or the old name is someone else's now
 	 */
 	synchronized boolean rename(String oldName, String newName)
 	{
 		String oldKey = key(oldName);
 		String newKey = key(newName);
-		PlayerTotals oldTotals = players.remove(oldKey);
-		PlayerGains oldGains = gains.remove(oldKey);
-		if (oldKey.equals(newKey) || (oldTotals == null && oldGains == null))
+		SavedPlayer old = players.get(oldKey);
+		SavedPlayer current = players.get(newKey);
+		if (oldKey.equals(newKey) || old == null || isSomeoneElse(old, current))
 		{
-			restore(oldKey, oldTotals, oldGains);
 			return false;
 		}
 
-		PlayerTotals newTotals = players.get(newKey);
-		if (newTotals == null && oldTotals != null)
-		{
-			players.put(newKey, new PlayerTotals(newName, oldTotals.getBosses(), oldTotals.getUpdatedMillis()));
-		}
-		if (oldGains != null)
-		{
-			gains.put(newKey, newTotals == null
-				? oldGains
-				: oldGains.record(newTotals.snapshot(), ZoneId.systemDefault()));
-		}
+		players.remove(oldKey);
+		savedPlayers.delete(oldKey);
+		save(newKey, current == null || current.getTotals() == null
+			? new SavedPlayer(renamed(old.getTotals(), newName), old.getGains())
+			: new SavedPlayer(current.getTotals(), gainsContinued(old, current)));
+
 		history = renamed(history, oldName, newName);
 		friends = renamed(friends, oldName, newName);
-
-		savePlayers();
-		write(HISTORY_KEY, history);
-		write(FRIENDS_KEY, friends);
+		config.write(HISTORY_KEY, history);
+		config.write(FRIENDS_KEY, friends);
 		return true;
 	}
 
-	private void restore(String key, PlayerTotals totals, PlayerGains playerGains)
+	/** The hiscores only still know the old name after the new one was looked up when another player took it. */
+	private static boolean isSomeoneElse(SavedPlayer old, SavedPlayer current)
 	{
-		if (totals != null)
-		{
-			players.put(key, totals);
-		}
-		if (playerGains != null)
-		{
-			gains.put(key, playerGains);
-		}
+		return current != null && current.getGains() != null
+			&& old.lastLookupMillis() > current.getGains().firstLookupMillis();
+	}
+
+	private static PlayerGains gainsContinued(SavedPlayer old, SavedPlayer current)
+	{
+		return old.getGains() == null
+			? current.getGains()
+			: old.getGains().record(current.getTotals().snapshot(), ZoneId.systemDefault());
+	}
+
+	private static PlayerTotals renamed(PlayerTotals totals, String newName)
+	{
+		return totals == null ? null : new PlayerTotals(newName, totals.getBosses(), totals.getUpdatedMillis());
 	}
 
 	/** The list with the old name replaced by the new one, each name once. */
@@ -287,7 +255,7 @@ class PlayerStore
 	synchronized void setFriends(List<String> names)
 	{
 		friends = new ArrayList<>(names);
-		write(FRIENDS_KEY, friends);
+		config.write(FRIENDS_KEY, friends);
 	}
 
 	/**
@@ -302,16 +270,14 @@ class PlayerStore
 		history.forEach(name -> named.add(key(name)));
 		long cutoff = System.currentTimeMillis() - KEEP_UNUSED.toMillis();
 
-		boolean playersChanged = players.entrySet()
-			.removeIf(entry -> !named.contains(entry.getKey()) && entry.getValue().getUpdatedMillis() < cutoff);
-		boolean gainsChanged = gains.keySet().retainAll(players.keySet());
-		if (playersChanged)
+		List<String> unused = players.entrySet().stream()
+			.filter(entry -> !named.contains(entry.getKey()) && entry.getValue().lastLookupMillis() < cutoff)
+			.map(Map.Entry::getKey)
+			.collect(Collectors.toList());
+		for (String key : unused)
 		{
-			write(PLAYERS_KEY, players);
-		}
-		if (gainsChanged)
-		{
-			write(GAINS_KEY, gains);
+			players.remove(key);
+			savedPlayers.delete(key);
 		}
 	}
 
@@ -344,33 +310,9 @@ class PlayerStore
 			.collect(Collectors.toList());
 	}
 
-	private <T> T read(String configKey, Type type, T fallback)
+	private static <T> T orElse(T value, T fallback)
 	{
-		String json = configManager.getConfiguration(BossHighscoreConfig.GROUP, configKey);
-		if (json == null)
-		{
-			return fallback;
-		}
-		try
-		{
-			T value = gson.fromJson(json, type);
-			return value == null ? fallback : value;
-		}
-		catch (RuntimeException e)
-		{
-			// A damaged save must not stop the plugin from starting: start that part empty instead
-			log.warn("Could not read saved {}, starting without it", configKey, e);
-			return fallback;
-		}
-	}
-
-	private void write(String configKey, Object value)
-	{
-		if (closed)
-		{
-			return;
-		}
-		configManager.setConfiguration(BossHighscoreConfig.GROUP, configKey, gson.toJson(value));
+		return value == null ? fallback : value;
 	}
 
 	static String key(String name)

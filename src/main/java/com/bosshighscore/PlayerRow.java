@@ -58,7 +58,8 @@ final class PlayerRow
 			BorderFactory.createMatteBorder(0, MARK_WIDTH, 0, 0, mark),
 			BorderFactory.createEmptyBorder(0, 0, 0, 5)));
 		header.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		header.setToolTipText("Click for gains and top bosses, right-click to refresh");
+		// Only on the header: a tooltip on a part inside it makes that part swallow the clicks
+		header.setToolTipText(player.getName() + ": click for gains and top bosses, right-click to refresh");
 		header.add(rankAndIcon(player, rank, state), BorderLayout.WEST);
 		header.add(nameAndAge(player, self), BorderLayout.CENTER);
 		header.add(totalAndArrow(player, state, open), BorderLayout.EAST);
@@ -93,10 +94,8 @@ final class PlayerRow
 	private JPanel nameAndAge(PlayerTotals player, boolean self)
 	{
 		String name = self ? player.getName() + " (me)" : player.getName();
-		JPanel panel = twoLines(labels.regular(name, self ? theme.gain : theme.pale),
+		return twoLines(labels.regular(name, self ? theme.gain : theme.pale),
 			labels.small(PanelFormat.updated(player.getUpdatedMillis(), ZoneId.systemDefault()), theme.muted));
-		panel.setToolTipText(name);
-		return panel;
 	}
 
 	private JPanel totalAndArrow(PlayerTotals player, PanelState state, boolean open)

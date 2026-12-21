@@ -71,10 +71,13 @@ public class StorageAndPanelBenchmark
 		System.out.printf("Data size: players %s, gains %s, total %s%n",
 			kb(playersJson), kb(gainsJson), kb(playersJson + gainsJson));
 
-		report("JSON: players + gains (per lookup)", time(() -> gson.toJson(players).length() + gson.toJson(gains).length()));
-		report("Profile file write (proxy for saving)", time(() -> writeProfile(playersJson, gainsJson)));
+		PlayerTotals first = friends.get(0);
+		SavedPlayer saved = new SavedPlayer(first, gains.get(PlayerStore.key(first.getName())));
+		report("JSON: one player (per lookup)", time(() -> gson.toJson(saved).length()));
+		// RuneLite does this every few minutes, not per lookup
+		report("Profile file write (proxy)", time(() -> writeProfile(playersJson, gainsJson)));
 		report("Build panel state (sort + copy gains)", time(() -> buildState(friends, history, gains)));
-		report("Panel rebuild + layout on Swing thread", timeRebuilds(buildState(friends, history, gains), friends.get(0)));
+		report("Panel update + layout on Swing thread", timeUpdates(friends, history, gains));
 	}
 
 	private PanelState buildState(List<PlayerTotals> friends, List<PlayerTotals> history, Map<String, PlayerGains> gains)
@@ -85,25 +88,32 @@ public class StorageAndPanelBenchmark
 			new HashMap<>(gains), 5, ALL, null, Collections.emptyList());
 	}
 
-	/** Same steps as a real render: rebuild every row, then lay the panel out, with the top friend's dropdown open. */
-	private List<Long> timeRebuilds(PanelState state, PlayerTotals expanded) throws Exception
+	/** Same steps as during a friends refresh: one friend's lookup came in, with another friend's dropdown open. */
+	private List<Long> timeUpdates(List<PlayerTotals> friends, List<PlayerTotals> history,
+		Map<String, PlayerGains> gains) throws Exception
 	{
+		PanelState state = buildState(friends, history, gains);
 		BossHighscorePanel[] panel = new BossHighscorePanel[1];
 		SwingUtilities.invokeAndWait(() ->
 		{
 			panel[0] = new BossHighscorePanel(new NoActions(), PanelTheme.OSRS, new BossIcons((id, callback) -> { }));
 			panel[0].render(state);
-			panel[0].select(expanded.getName(), true);
+			panel[0].select(friends.get(0).getName(), true);
 		});
 
 		List<Long> times = new ArrayList<>();
 		for (int i = 0; i < WARMUP + RUNS; i++)
 		{
 			long[] elapsed = new long[1];
+			List<PlayerTotals> updated = new ArrayList<>(friends);
+			int lookedUp = 1 + i % (friends.size() - 1);
+			PlayerTotals before = friends.get(lookedUp);
+			updated.set(lookedUp, new PlayerTotals(before.getName(), before.getBosses(), before.getUpdatedMillis() + 1));
+			PanelState next = buildState(updated, history, gains);
 			SwingUtilities.invokeAndWait(() ->
 			{
 				long start = System.nanoTime();
-				panel[0].render(state);
+				panel[0].render(next);
 				panel[0].setSize(PluginPanel.PANEL_WIDTH, 20_000);
 				panel[0].validate();
 				elapsed[0] = System.nanoTime() - start;

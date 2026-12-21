@@ -42,9 +42,21 @@ class PanelPresenter
 		SwingUtilities.invokeLater(() -> panel.render(state));
 	}
 
+	/** What came of the last search. */
 	void setStatus(String text)
 	{
 		SwingUtilities.invokeLater(() -> panel.setStatus(text));
+	}
+
+	/** How far the friends refresh is; has its own line, so it doesn't replace search messages. */
+	void setProgress(String text)
+	{
+		SwingUtilities.invokeLater(() -> panel.setProgress(text));
+	}
+
+	void showSelf()
+	{
+		SwingUtilities.invokeLater(() -> panel.showSelf());
 	}
 
 	void select(String name, boolean friend)

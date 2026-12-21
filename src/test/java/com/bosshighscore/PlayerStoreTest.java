@@ -5,68 +5,40 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import net.runelite.client.config.ConfigManager;
-import org.junit.Before;
 import org.junit.Test;
 
 public class PlayerStoreTest
 {
 	private static final Set<BossCategory> ALL = EnumSet.allOf(BossCategory.class);
 
-	private PlayerStore store;
+	private final FakeConfig config = new FakeConfig();
+	private final PlayerStore store = config.newStore();
 
-	@Before
-	public void setUp()
+	@Test
+	public void ignoresLateLookupsAfterClose()
 	{
-		store = new PlayerStore(mock(ConfigManager.class), new Gson());
-		store.load();
+		store.close();
+		store.put(player("6hit", 2972, System.currentTimeMillis()));
+		store.addToHistory("6hit");
+
+		assertTrue(config.changedKeys.isEmpty());
 	}
 
 	@Test
-	public void batchedLookupsWaitForSaveBatch()
+	public void oldNameLookedUpAfterTheNewOneIsSomeoneElse()
 	{
-		ConfigManager config = mock(ConfigManager.class);
-		PlayerStore batched = new PlayerStore(config, new Gson());
-		batched.load();
+		store.put(player("Bob", 1_000, 1_000));
+		store.put(player("Alice", 30_000, 2_000));
 
-		batched.putBatched(player("6hit", 2972, 1_000), false);
-		batched.putBatched(player("Jern Henrik", 23434, 1_000), false);
-		assertEquals(2972, batched.get("6hit").totalKills(ALL));
-		verify(config, never()).setConfiguration(anyString(), eq("players"), anyString());
-
-		batched.saveBatch();
-		batched.saveBatch();
-		verify(config, times(1)).setConfiguration(anyString(), eq("players"), anyString());
-		verify(config, times(1)).setConfiguration(anyString(), eq("gains"), anyString());
-	}
-
-	@Test
-	public void closeSavesWhatIsLeftThenIgnoresLateLookups()
-	{
-		ConfigManager config = mock(ConfigManager.class);
-		PlayerStore closing = new PlayerStore(config, new Gson());
-		closing.load();
-		closing.putBatched(player("6hit", 2972, 1_000), false);
-
-		closing.close();
-		closing.put(player("Jern Henrik", 23434, 2_000));
-		closing.addToHistory("Jern Henrik");
-
-		verify(config, times(1)).setConfiguration(anyString(), eq("players"), anyString());
-		verify(config, never()).setConfiguration(anyString(), eq("history"), anyString());
+		assertFalse(store.rename("Alice", "Bob"));
+		assertEquals(30_000, store.get("Alice").totalKills(ALL));
+		assertEquals(1_000, store.gains().get("bob").getLatest().total(ALL));
 	}
 
 	@Test

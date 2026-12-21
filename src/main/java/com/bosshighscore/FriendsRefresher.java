@@ -32,18 +32,18 @@ class FriendsRefresher
 	private final BossLookupService lookups;
 	private final BossHighscoreConfig config;
 	private final PanelPresenter presenter;
-	private final BatchSaver saver;
+	private final NameChanges nameChanges;
+
+	private final RefreshProgress progress = new RefreshProgress();
 
 	// Set while waiting for the friends list to finish loading after login, null otherwise
 	private FriendListLoad friendListLoad;
 	private boolean refreshedThisLogin;
 	private ScheduledFuture<?> midnightRefresh;
-	// The newest refresh, whose progress the status line shows
-	private volatile RefreshProgress progress;
 
 	@Inject
 	FriendsRefresher(Client client, ClientThread clientThread, ScheduledExecutorService executor, PlayerStore store,
-		BossLookupService lookups, BossHighscoreConfig config, PanelPresenter presenter, BatchSaver saver)
+		BossLookupService lookups, BossHighscoreConfig config, PanelPresenter presenter, NameChanges nameChanges)
 	{
 		this.client = client;
 		this.clientThread = clientThread;
@@ -52,12 +52,14 @@ class FriendsRefresher
 		this.lookups = lookups;
 		this.config = config;
 		this.presenter = presenter;
-		this.saver = saver;
+		this.nameChanges = nameChanges;
 	}
 
+	/** Waits for the next game ticks to refresh, so it also works when you're already logged in. */
 	void start()
 	{
 		scheduleMidnightRefresh();
+		clientThread.invokeLater(() -> friendListLoad = new FriendListLoad());
 	}
 
 	void stop()
@@ -68,14 +70,13 @@ class FriendsRefresher
 		}
 		refreshedThisLogin = false;
 		friendListLoad = null;
-		progress = null;
 		lookups.cancelBatches();
+		progress.reset();
+		presenter.setProgress("");
 	}
 
-	/** Also after logging out: lookups still in memory are saved then, not 30 seconds later. */
 	void onLoginScreen()
 	{
-		saver.saveNow();
 		refreshedThisLogin = false;
 	}
 
@@ -115,10 +116,10 @@ class FriendsRefresher
 		List<String> names = readFriendNames();
 		if (names.isEmpty())
 		{
-			presenter.setStatus("Log in to refresh your friends");
+			presenter.setProgress("Log in to refresh your friends");
 			return;
 		}
-		carryOverNameChanges();
+		nameChanges.carryOver(names);
 		store.setFriends(names);
 
 		long now = System.currentTimeMillis();
@@ -126,52 +127,34 @@ class FriendsRefresher
 		List<String> due = names.stream()
 			.filter(name -> force || isDue(store.get(name), now, maxAge) || store.lacksBossDetail(name))
 			.collect(Collectors.toList());
-		lookUpAll(due, totals -> store.putBatched(totals, false));
+		lookUpAll(due, store::put);
 		presenter.render();
 	}
 
-	/**
-	 * Looks the players up one per second, keeps each with {@code keep}, saves at most every 30 seconds and once all
-	 * are done, and shows how far along it is.
-	 */
-	private void lookUpAll(List<String> names, Consumer<PlayerTotals> keep)
+	/** Looks the players up one per second, saves each with {@code save}, and shows how far along it is. */
+	private void lookUpAll(List<String> names, Consumer<PlayerTotals> save)
 	{
-		if (names.isEmpty())
-		{
-			return;
-		}
-		RefreshProgress current = new RefreshProgress(names.size());
-		progress = current;
-		presenter.setStatus(current.status());
+		progress.add(names.size());
 		for (String name : names)
 		{
-			Consumer<PlayerTotals> onFound = totals ->
+			boolean queued = lookups.lookupBatch(name, totals ->
 			{
-				keep.accept(totals);
-				saver.saveSoon();
+				save.accept(totals);
 				presenter.render();
-				finished(current);
-			};
-			if (!lookups.lookupBatch(name, onFound, missing -> finished(current)))
+				finishedOne();
+			}, missing -> finishedOne());
+			if (!queued)
 			{
-				// Still queued from an earlier refresh: it saves through that one, but counts as done here
-				finished(current);
+				progress.removeOne();
 			}
 		}
+		presenter.setProgress(progress.status());
 	}
 
-	private void finished(RefreshProgress finishedFor)
+	private void finishedOne()
 	{
-		String status = finishedFor.finishOne();
-		if (status.isEmpty())
-		{
-			saver.saveNow();
-		}
-		// A newer refresh owns the status line; an older one only finishes its lookups
-		if (finishedFor == progress)
-		{
-			presenter.setStatus(status);
-		}
+		progress.finishOne();
+		presenter.setProgress(progress.status());
 	}
 
 	private void scheduleMidnightRefresh()
@@ -190,7 +173,7 @@ class FriendsRefresher
 		List<String> due = store.friendNames().stream()
 			.filter(name -> isDue(store.get(name), now, Duration.ZERO))
 			.collect(Collectors.toList());
-		lookUpAll(due, totals -> store.putBatched(totals, true));
+		lookUpAll(due, store::putAtMidnight);
 		scheduleMidnightRefresh();
 	}
 
@@ -202,31 +185,6 @@ class FriendsRefresher
 			return true;
 		}
 		return known.isStale(now, known.hasBossKills() ? maxAge : NO_KILLS_REFRESH);
-	}
-
-	/** Moves saved kills and gains to the new name of anyone who changed names: you (by account) and your friends. */
-	private void carryOverNameChanges()
-	{
-		Player localPlayer = client.getLocalPlayer();
-		long accountHash = client.getAccountHash();
-		if (localPlayer != null && localPlayer.getName() != null && accountHash != -1)
-		{
-			store.setSelf(accountHash, Text.toJagexName(localPlayer.getName()));
-		}
-
-		NameableContainer<Friend> container = client.getFriendContainer();
-		if (container == null)
-		{
-			return;
-		}
-		for (Friend friend : container.getMembers())
-		{
-			String previousName = friend.getPrevName();
-			if (previousName != null && !previousName.isEmpty())
-			{
-				store.rename(Text.toJagexName(previousName), Text.toJagexName(friend.getName()));
-			}
-		}
 	}
 
 	/** You plus your friends list, or empty while it hasn't loaded. */

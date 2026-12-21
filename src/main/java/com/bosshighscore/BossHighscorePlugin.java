@@ -10,8 +10,8 @@ import net.runelite.api.events.GameTick;
 import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
-import net.runelite.client.events.ClientShutdown;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.game.SpriteManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
@@ -88,26 +88,22 @@ public class BossHighscorePlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
-		stopAndSave();
-		clientToolbar.removeNavigation(navigationButton);
-	}
-
-	/**
-	 * Closing RuneLite doesn't shut plugins down, so lookups still in memory are saved here. RuneLite's ConfigManager
-	 * writes its file in its own shutdown handler, which runs after plugin handlers like this one.
-	 */
-	@Subscribe
-	public void onClientShutdown(ClientShutdown event)
-	{
-		stopAndSave();
-	}
-
-	// Waiting lookups are dropped first, so nothing can save after the store is closed
-	private void stopAndSave()
-	{
 		friends.stop();
 		search.stop();
 		store.close();
+		clientToolbar.removeNavigation(navigationButton);
+	}
+
+	/** Every RuneLite profile has its own saved players: keeping the old ones would write them into the new profile. */
+	@Subscribe
+	public void onProfileChanged(ProfileChanged event)
+	{
+		friends.stop();
+		search.stop();
+		store.load();
+		friends.start();
+		presenter.showSelf();
+		presenter.render();
 	}
 
 	@Subscribe
@@ -141,7 +137,7 @@ public class BossHighscorePlugin extends Plugin
 			SwingUtilities.invokeLater(this::replacePanel);
 		}
 		// Saved lookups are written to the same group; those already render themselves
-		else if (!PlayerStore.KEYS.contains(event.getKey()))
+		else if (!PlayerStore.isSavedData(event.getKey()))
 		{
 			presenter.render();
 		}

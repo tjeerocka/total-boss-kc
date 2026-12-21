@@ -62,7 +62,7 @@ final class PlayerCard extends JPanel
 
 	/**
 	 * @param topBoss the player's most-killed boss, or null for the placeholder sprite
-	 * @param canGoHome whether the "Me" button shows: only while someone else is on the card
+	 * @param canGoHome whether the "Me" button shows: while the card shows anything but your own profile
 	 */
 	void show(String name, String total, String info, String topBoss, boolean canGoHome)
 	{

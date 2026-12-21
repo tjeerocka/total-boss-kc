@@ -8,6 +8,9 @@ import java.awt.GridLayout;
 import java.awt.image.BufferedImage;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -39,8 +42,10 @@ class BossHighscorePanel extends PluginPanel
 
 	private final IconTextField searchField = new IconTextField();
 	private final JLabel statusLabel;
-	private final JPanel friendsList = createListPanel();
-	private final JPanel historyList = createListPanel();
+	private final JLabel progressLabel;
+	private final JPanel messages = new JPanel(new BorderLayout(0, 2));
+	private final RowList friendsList = new RowList();
+	private final RowList historyList = new RowList();
 	private final JLabel friendsCount;
 	private final JLabel historyCount;
 	private final JButton friendsTab;
@@ -65,7 +70,8 @@ class BossHighscorePanel extends PluginPanel
 		this.card = new PlayerCard(theme, labels, this::showSelf);
 		this.rows = new PlayerRow(theme, labels, actions);
 		this.details = new PlayerDetails(theme, labels);
-		this.statusLabel = labels.small(" ", theme.accent);
+		this.statusLabel = labels.small("", theme.accent);
+		this.progressLabel = labels.small("", theme.muted);
 		this.friendsCount = labels.small(" ", theme.muted);
 		this.historyCount = labels.small(" ", theme.muted);
 		this.friendsTab = theme.button(FRIENDS);
@@ -76,7 +82,7 @@ class BossHighscorePanel extends PluginPanel
 		setBackground(theme.background);
 		add(createHeader(), BorderLayout.NORTH);
 		add(createTabs(), BorderLayout.CENTER);
-		setStatus("");
+		showMessages();
 		rebuild();
 	}
 
@@ -113,11 +119,26 @@ class BossHighscorePanel extends PluginPanel
 		rebuild();
 	}
 
-	/** Shown only while there is something to say, like a search countdown or refresh progress. */
+	/** What came of the last search; empty for nothing to say. */
 	void setStatus(String text)
 	{
 		statusLabel.setText(text);
-		statusLabel.setVisible(!text.isEmpty());
+		showMessages();
+	}
+
+	/** How far the friends refresh is; empty when none is running. */
+	void setProgress(String text)
+	{
+		progressLabel.setText(text);
+		showMessages();
+	}
+
+	// BorderLayout leaves hidden lines out entirely
+	private void showMessages()
+	{
+		statusLabel.setVisible(!statusLabel.getText().isEmpty());
+		progressLabel.setVisible(!progressLabel.getText().isEmpty());
+		messages.setVisible(statusLabel.isVisible() || progressLabel.isVisible());
 		revalidate();
 	}
 
@@ -142,11 +163,14 @@ class BossHighscorePanel extends PluginPanel
 		stack.add(searchField);
 		stack.add(card);
 
-		// BorderLayout leaves the status line out entirely while it's hidden
+		messages.setOpaque(false);
+		messages.add(statusLabel, BorderLayout.NORTH);
+		messages.add(progressLabel, BorderLayout.SOUTH);
+
 		JPanel header = new JPanel(new BorderLayout(0, 6));
 		header.setOpaque(false);
 		header.add(stack, BorderLayout.NORTH);
-		header.add(statusLabel, BorderLayout.SOUTH);
+		header.add(messages, BorderLayout.SOUTH);
 		return header;
 	}
 
@@ -234,7 +258,7 @@ class BossHighscorePanel extends PluginPanel
 		theme.styleTab(historyTab, HISTORY.equals(tab));
 	}
 
-	private void showSelf()
+	void showSelf()
 	{
 		unsaved = null;
 		selectedName = null;
@@ -245,12 +269,11 @@ class BossHighscorePanel extends PluginPanel
 
 	private void rebuild()
 	{
-		fillList(friendsList, state.getFriends(), false, "Log in to load your friends list");
-		if (includeWithoutKills)
-		{
-			addUnranked(friendsList, state.getFriendsWithoutKills(), state.getFriends().size());
-		}
-		fillList(historyList, state.getHistory(), true, "Search a name above or use Boss lookup");
+		fillList(friendsList, state.getFriends(),
+			includeWithoutKills ? state.getFriendsWithoutKills() : Collections.emptyList(), false,
+			"Log in to load your friends list");
+		fillList(historyList, state.getHistory(), Collections.emptyList(), true,
+			"Search a name above or use Boss lookup");
 		friendsCount.setText(state.getFriends().size() + " friends, by total KC");
 		historyCount.setText(state.getHistory().size() + " searched");
 		showCard();
@@ -275,8 +298,10 @@ class BossHighscorePanel extends PluginPanel
 			.findFirst()
 			.orElse(null);
 		boolean someoneElse = state.getSelf() != null && !state.isSelf(name);
-		card.show(state.isSelf(name) ? name + " (me)" : name, PanelFormat.kills(total), cardInfo(name), topBoss,
-			someoneElse);
+		// Your rank and gains are from the normal hiscores, so they don't belong next to another hiscores' total
+		String info = unsaved != null ? "Total boss kills" : cardInfo(name);
+		card.show(state.isSelf(name) ? name + " (me)" : name, PanelFormat.kills(total), info, topBoss,
+			someoneElse || unsaved != null);
 	}
 
 	private String cardInfo(String name)
@@ -287,40 +312,42 @@ class BossHighscorePanel extends PluginPanel
 		return today > 0 ? place + ", " + PanelFormat.gain(today) + " today" : place;
 	}
 
-	private void fillList(JPanel list, List<PlayerTotals> players, boolean removable, String emptyHint)
+	private void fillList(RowList list, List<PlayerTotals> ranked, List<PlayerTotals> unranked, boolean removable,
+		String emptyHint)
 	{
-		list.removeAll();
-		if (players.isEmpty())
+		List<RowList.Row> listRows = new ArrayList<>();
+		for (PlayerTotals player : ranked)
+		{
+			int index = listRows.size();
+			listRows.add(row(player, String.valueOf(index + 1), index, removable));
+		}
+		for (PlayerTotals player : unranked)
+		{
+			listRows.add(row(player, "", listRows.size(), removable));
+		}
+
+		if (listRows.isEmpty())
 		{
 			JLabel hint = labels.small(emptyHint, theme.muted);
 			hint.setBorder(new EmptyBorder(8, 8, 8, 8));
-			list.add(hint);
+			list.showHint(hint);
 			return;
 		}
-		for (int i = 0; i < players.size(); i++)
-		{
-			list.add(row(players.get(i), String.valueOf(i + 1), i, removable));
-		}
+		list.showRows(listRows);
 	}
 
-	/** Friends without kills go after the ranked ones, without a rank of their own. */
-	private void addUnranked(JPanel list, List<PlayerTotals> players, int rowsBefore)
-	{
-		for (int i = 0; i < players.size(); i++)
-		{
-			list.add(row(players.get(i), "", rowsBefore + i, false));
-		}
-	}
-
-	private JPanel row(PlayerTotals player, String rank, int index, boolean removable)
+	private RowList.Row row(PlayerTotals player, String rank, int index, boolean removable)
 	{
 		// Alternating rows, like the hiscores table
 		Color background = index % 2 == 0 ? theme.panel : theme.rowAlt;
 		String name = player.getName();
-		JPanel open = name.equalsIgnoreCase(expandedName)
-			? details.create(player, state.getGains().get(PlayerStore.key(name)), period, state, this::choosePeriod)
-			: null;
-		return rows.create(player, rank, background, removable, state, open, () -> toggle(name));
+		PlayerGains gains = state.getGains().get(PlayerStore.key(name));
+		boolean open = name.equalsIgnoreCase(expandedName);
+		// Everything the row's look depends on: it's only built again when one of these changes
+		List<Object> content = Arrays.asList(player, gains, rank, background, state.isSelf(name), state.getCategories(),
+			LocalDate.now(), open ? period : null, open ? state.getTopBossCount() : null);
+		return new RowList.Row(name, content, () -> rows.create(player, rank, background, removable, state,
+			open ? details.create(player, gains, period, state, this::choosePeriod) : null, () -> toggle(name)));
 	}
 
 	private void choosePeriod(GainPeriod chosen)
@@ -336,12 +363,5 @@ class BossHighscorePanel extends PluginPanel
 		period = GainPeriod.TODAY;
 		selectedName = name;
 		rebuild();
-	}
-
-	private static JPanel createListPanel()
-	{
-		JPanel list = new JPanel(new DynamicGridLayout(0, 1, 0, 0));
-		list.setOpaque(false);
-		return list;
 	}
 }

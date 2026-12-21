@@ -1,31 +1,50 @@
 package com.bosshighscore;
 
-import java.util.concurrent.atomic.AtomicInteger;
-
-/** Counts the lookups of one friends refresh for the status line. Lookups finish on other threads, so it is atomic. */
+/**
+ * How far the queued friend lookups are, for the progress line. One count for all refreshes: pressing Refresh again
+ * only adds what isn't queued yet. Lookups finish on other threads, so it is synchronized.
+ */
 final class RefreshProgress
 {
-	private final int total;
-	private final AtomicInteger finished = new AtomicInteger();
+	private int total;
+	private int finished;
 
-	RefreshProgress(int total)
+	synchronized void add(int lookups)
 	{
-		this.total = total;
+		total += lookups;
 	}
 
-	String status()
+	/** For a lookup that was added but turned out to be queued already. */
+	synchronized void removeOne()
 	{
-		return status(finished.get());
+		total--;
+		resetWhenDone();
 	}
 
-	/** Counts a lookup that finished, failed or was already queued. @return the new status; empty once all are done */
-	String finishOne()
+	/** Failed lookups count too. */
+	synchronized void finishOne()
 	{
-		return status(finished.incrementAndGet());
+		finished++;
+		resetWhenDone();
 	}
 
-	private String status(int count)
+	synchronized void reset()
 	{
-		return count >= total ? "" : "Refreshing friends " + count + " of " + total;
+		total = 0;
+		finished = 0;
+	}
+
+	/** Empty when nothing is running. */
+	synchronized String status()
+	{
+		return total == 0 ? "" : "Refreshing friends " + finished + " of " + total;
+	}
+
+	private void resetWhenDone()
+	{
+		if (finished >= total)
+		{
+			reset();
+		}
 	}
 }
