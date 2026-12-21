@@ -91,7 +91,7 @@ public class StorageAndPanelBenchmark
 		BossHighscorePanel[] panel = new BossHighscorePanel[1];
 		SwingUtilities.invokeAndWait(() ->
 		{
-			panel[0] = new BossHighscorePanel(new NoActions(), PanelTheme.OSRS);
+			panel[0] = new BossHighscorePanel(new NoActions(), PanelTheme.OSRS, new BossIcons((id, callback) -> { }));
 			panel[0].render(state);
 			panel[0].select(expanded.getName(), true);
 		});

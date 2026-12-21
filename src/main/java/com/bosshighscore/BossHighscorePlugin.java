@@ -11,6 +11,7 @@ import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.game.SpriteManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
@@ -27,6 +28,9 @@ public class BossHighscorePlugin extends Plugin
 {
 	@Inject
 	private ClientToolbar clientToolbar;
+
+	@Inject
+	private SpriteManager spriteManager;
 
 	@Inject
 	private PlayerStore store;
@@ -58,7 +62,8 @@ public class BossHighscorePlugin extends Plugin
 
 	private void addPanel()
 	{
-		BossHighscorePanel panel = new BossHighscorePanel(panelActions(), config.panelStyle().getTheme());
+		BossIcons icons = new BossIcons((id, callback) -> spriteManager.getSpriteAsync(id, 0, callback));
+		BossHighscorePanel panel = new BossHighscorePanel(panelActions(), config.panelStyle().getTheme(), icons);
 		presenter.attach(panel);
 
 		BufferedImage icon = ImageUtil.loadImageResource(getClass(), "icon.png");

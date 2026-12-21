@@ -51,6 +51,7 @@ class BossHighscorePanel extends PluginPanel
 	private static final String HISTORY = "History";
 
 	private final PanelTheme theme;
+	private final BossIcons icons;
 	private final JButton friendsTab;
 	private final JButton historyTab;
 	private final CardLayout tabCards = new CardLayout();
@@ -66,10 +67,11 @@ class BossHighscorePanel extends PluginPanel
 	// The gains period whose per-boss list is open under the expanded player, or null
 	private GainPeriod openPeriod;
 
-	BossHighscorePanel(PanelActions actions, PanelTheme theme)
+	BossHighscorePanel(PanelActions actions, PanelTheme theme, BossIcons icons)
 	{
 		this.actions = actions;
 		this.theme = theme;
+		this.icons = icons;
 		this.friendsTab = theme.button(FRIENDS);
 		this.historyTab = theme.button(HISTORY);
 		setLayout(new BorderLayout(0, 8));
@@ -345,12 +347,11 @@ class BossHighscorePanel extends PluginPanel
 		list.setOpaque(false);
 
 		List<BossKills> topBosses = player.topBosses(state.getTopBossCount(), state.getCategories());
-		for (int i = 0; i < topBosses.size(); i++)
+		for (BossKills boss : topBosses)
 		{
-			BossKills boss = topBosses.get(i);
 			JPanel line = new JPanel(new BorderLayout(6, 0));
 			line.setOpaque(false);
-			line.add(smallLabel((i + 1) + ". " + BossNames.shortName(boss.getBoss()), theme.accent), BorderLayout.CENTER);
+			line.add(bossLabel(boss.getBoss(), theme.accent), BorderLayout.CENTER);
 			line.add(smallLabel(formatKills(boss.getKills()), Color.WHITE), BorderLayout.EAST);
 			list.add(line);
 		}
@@ -438,20 +439,28 @@ class BossHighscorePanel extends PluginPanel
 		}
 		for (BossKills boss : breakdown.getBosses())
 		{
-			list.add(breakdownLine(BossNames.shortName(boss.getBoss()), boss.getKills()));
+			list.add(breakdownLine(bossLabel(boss.getBoss(), theme.pale), boss.getKills()));
 		}
 		if (breakdown.getUnknownKills() > 0)
 		{
-			list.add(breakdownLine("Earlier, boss unknown", breakdown.getUnknownKills()));
+			list.add(breakdownLine(smallLabel("Earlier, boss unknown", theme.pale), breakdown.getUnknownKills()));
 		}
 		return list;
 	}
 
-	private JPanel breakdownLine(String name, int kills)
+	private JLabel bossLabel(String name, Color color)
+	{
+		JLabel label = smallLabel(BossNames.shortName(name), color);
+		label.setToolTipText(name);
+		icons.addTo(label, name);
+		return label;
+	}
+
+	private JPanel breakdownLine(JLabel label, int kills)
 	{
 		JPanel line = new JPanel(new BorderLayout(6, 0));
 		line.setOpaque(false);
-		line.add(smallLabel(name, theme.pale), BorderLayout.CENTER);
+		line.add(label, BorderLayout.CENTER);
 		line.add(gainLabel("", kills), BorderLayout.EAST);
 		return line;
 	}
