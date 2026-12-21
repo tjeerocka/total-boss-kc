@@ -5,7 +5,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import net.runelite.client.ui.DynamicGridLayout;
 import org.junit.Test;
 
 public class BossHighscorePanelTest
@@ -38,6 +40,31 @@ public class BossHighscorePanelTest
 				panel.doLayout();
 			});
 		}
+	}
+
+	@Test
+	public void rowFillsTheListWidthAtFixedHeight() throws Exception
+	{
+		PlayerTotals player = new PlayerTotals("6hit", Collections.singletonList(new BossKills("Kraken", 982)), 0);
+		PanelState state = new PanelState(Collections.singletonList(player), Collections.emptyList(),
+			Collections.emptyMap(), 5, ALL, null, Collections.emptyList());
+		SwingUtilities.invokeAndWait(() ->
+		{
+			PanelTheme theme = PanelTheme.MODERN;
+			PanelLabels labels = new PanelLabels(theme, new BossIcons((id, callback) -> { }));
+			JPanel row = new PlayerRow(theme, labels, new NoActions())
+				.create(player, "1", theme.panel, false, state, null, () -> { });
+
+			// The same layout as the panel's lists
+			JPanel list = new JPanel(new DynamicGridLayout(0, 1, 0, 0));
+			list.add(row);
+			list.setSize(225, 400);
+			list.doLayout();
+			row.doLayout();
+
+			assertEquals(225, row.getWidth());
+			assertEquals(35, row.getComponent(0).getHeight());
+		});
 	}
 
 	@Test

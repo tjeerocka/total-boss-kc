@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.GridLayout;
+import java.awt.LayoutManager;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.LocalDate;
@@ -48,10 +49,9 @@ final class PlayerRow
 		boolean open = details != null;
 		boolean self = state.isSelf(player.getName());
 
-		JPanel header = new JPanel(new BorderLayout(5, 0));
+		JPanel header = new FixedHeightPanel(new BorderLayout(5, 0), HEIGHT);
 		header.setOpaque(true);
 		header.setBackground(open ? theme.selected : background);
-		header.setPreferredSize(new Dimension(0, HEIGHT));
 		// A coloured edge marks the open row (accent) and your own row (gain); the others keep the space free
 		Color mark = open ? theme.accent : self ? theme.gain : background;
 		header.setBorder(BorderFactory.createCompoundBorder(
@@ -121,6 +121,27 @@ final class PlayerRow
 			.map(BossKills::getBoss)
 			.findFirst()
 			.orElse(null);
+	}
+
+	/**
+	 * Fixes only the height. RuneLite's DynamicGridLayout scales each row by its preferred width, so a preferred width
+	 * of 0 would lay the row out 0 px wide.
+	 */
+	private static final class FixedHeightPanel extends JPanel
+	{
+		private final int height;
+
+		FixedHeightPanel(LayoutManager layout, int height)
+		{
+			super(layout);
+			this.height = height;
+		}
+
+		@Override
+		public Dimension getPreferredSize()
+		{
+			return new Dimension(super.getPreferredSize().width, height);
+		}
 	}
 
 	private static JPanel twoLines(JLabel top, JLabel bottom)
