@@ -26,7 +26,6 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.DynamicGridLayout;
-import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
 import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.util.ImageUtil;
@@ -135,18 +134,18 @@ class BossHighscorePanel extends PluginPanel
 
 		JLabel caption = smallLabel("Total boss kills", theme.accent);
 		selectedNameLabel.setForeground(Color.WHITE);
-		selectedNameLabel.setFont(FontManager.getRunescapeFont());
+		selectedNameLabel.setFont(theme.fonts.regular);
 		selectedTotalLabel.setForeground(theme.count);
-		selectedTotalLabel.setFont(FontManager.getRunescapeBoldFont());
+		selectedTotalLabel.setFont(theme.fonts.cardTotal);
 
 		JPanel card = new JPanel(new BorderLayout(0, 2));
 		card.setBackground(theme.panel);
-		card.setBorder(theme.sunken(6));
+		card.setBorder(theme.card(6));
 		card.add(caption, BorderLayout.NORTH);
 		card.add(selectedNameLabel, BorderLayout.WEST);
 		card.add(selectedTotalLabel, BorderLayout.EAST);
 
-		statusLabel.setFont(FontManager.getRunescapeSmallFont());
+		statusLabel.setFont(theme.fonts.small);
 		statusLabel.setForeground(theme.muted);
 
 		JPanel searchAndCard = new JPanel(new BorderLayout(0, 6));
@@ -166,7 +165,7 @@ class BossHighscorePanel extends PluginPanel
 	{
 		BufferedImage icon = ImageUtil.loadImageResource(BossHighscorePanel.class, "icon.png");
 		JLabel title = new JLabel("Total Boss KC", new ImageIcon(icon), SwingConstants.CENTER);
-		title.setFont(FontManager.getRunescapeBoldFont());
+		title.setFont(theme.fonts.title);
 		title.setForeground(theme.accent);
 		title.setOpaque(true);
 		title.setBackground(theme.panel);
@@ -281,7 +280,7 @@ class BossHighscorePanel extends PluginPanel
 		boolean isSelf = player.getName().equalsIgnoreCase(state.getSelf());
 		JLabel nameLabel = new JLabel(isSelf ? player.getName() + " (me)" : player.getName());
 		nameLabel.setForeground(Color.WHITE);
-		nameLabel.setFont(FontManager.getRunescapeFont());
+		nameLabel.setFont(theme.fonts.regular);
 
 		JPanel nameAndUpdated = new JPanel(new GridLayout(2, 1));
 		nameAndUpdated.setOpaque(false);
@@ -290,7 +289,7 @@ class BossHighscorePanel extends PluginPanel
 
 		JLabel totalLabel = new JLabel(formatKills(player.totalKills(state.getCategories())));
 		totalLabel.setForeground(theme.count);
-		totalLabel.setFont(FontManager.getRunescapeFont());
+		totalLabel.setFont(theme.fonts.regular);
 
 		JPanel header = new JPanel(new BorderLayout(6, 0));
 		header.setOpaque(false);
@@ -330,7 +329,7 @@ class BossHighscorePanel extends PluginPanel
 	{
 		JPanel details = new JPanel(new BorderLayout(0, 6));
 		details.setOpaque(false);
-		details.setBorder(new EmptyBorder(0, 28, 6, 6));
+		details.setBorder(theme.details(0, 28, 6, 6));
 		details.add(createBossList(player), BorderLayout.CENTER);
 
 		PlayerGains gains = state.getGains().get(PlayerStore.key(player.getName()));
@@ -509,10 +508,10 @@ class BossHighscorePanel extends PluginPanel
 		return list;
 	}
 
-	private static JLabel smallLabel(String text, Color color)
+	private JLabel smallLabel(String text, Color color)
 	{
 		JLabel label = new JLabel(text);
-		label.setFont(FontManager.getRunescapeSmallFont());
+		label.setFont(theme.fonts.small);
 		label.setForeground(color);
 		return label;
 	}

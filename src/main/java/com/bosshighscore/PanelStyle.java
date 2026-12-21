@@ -8,7 +8,8 @@ import lombok.RequiredArgsConstructor;
 public enum PanelStyle
 {
 	OLD_SCHOOL("Old School", PanelTheme.OSRS),
-	RUNELITE("RuneLite", PanelTheme.RUNELITE);
+	RUNELITE("RuneLite", PanelTheme.RUNELITE),
+	MODERN("Modern", PanelTheme.MODERN);
 
 	private final String label;
 	private final PanelTheme theme;

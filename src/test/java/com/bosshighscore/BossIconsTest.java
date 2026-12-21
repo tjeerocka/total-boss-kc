@@ -3,10 +3,14 @@ package com.bosshighscore;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import net.runelite.client.hiscore.HiscoreSkill;
@@ -16,21 +20,65 @@ import org.junit.Test;
 public class BossIconsTest
 {
 	@Test
-	public void requestsTheHiscoreSpriteForEveryBoss() throws Exception
+	public void requestsEachBossSpriteOnce() throws Exception
 	{
 		List<Integer> requested = new ArrayList<>();
 		BossIcons icons = new BossIcons((id, callback) -> requested.add(id));
+		Set<Integer> expected = new LinkedHashSet<>();
 		SwingUtilities.invokeAndWait(() ->
 		{
 			for (HiscoreSkill skill : HiscoreSkill.values())
 			{
 				if (skill.getType() == HiscoreSkillType.BOSS)
 				{
-					icons.addTo(new JLabel(), skill.getName());
 					assertTrue(skill.getName(), skill.getSpriteId() >= 0);
-					assertEquals(skill.getName(), Integer.valueOf(skill.getSpriteId()), requested.remove(0));
+					expected.add(skill.getSpriteId());
+					icons.addTo(new JLabel(), skill.getName());
+					icons.addTo(new JLabel(), skill.getName());
 				}
 			}
+		});
+		assertEquals(new ArrayList<>(expected), requested);
+	}
+
+	@Test
+	public void givesEveryWaitingLabelTheIconFromOneLoad() throws Exception
+	{
+		List<Consumer<BufferedImage>> callbacks = new ArrayList<>();
+		BossIcons icons = new BossIcons((id, callback) -> callbacks.add(callback));
+		JLabel first = new JLabel();
+		JLabel second = new JLabel();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			icons.addTo(first, "Kraken");
+			icons.addTo(second, "Kraken");
+		});
+		assertEquals(1, callbacks.size());
+
+		callbacks.get(0).accept(new BufferedImage(25, 25, BufferedImage.TYPE_INT_ARGB));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			assertNotNull(first.getIcon());
+			assertSame(first.getIcon(), second.getIcon());
+		});
+	}
+
+	@Test
+	public void missingSpriteKeepsTextAndIsRequestedAgain() throws Exception
+	{
+		List<Integer> requested = new ArrayList<>();
+		BossIcons icons = new BossIcons((id, callback) ->
+		{
+			requested.add(id);
+			callback.accept(null);
+		});
+		JLabel label = new JLabel();
+		SwingUtilities.invokeAndWait(() -> icons.addTo(label, "Kraken"));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			assertNull(label.getIcon());
+			icons.addTo(new JLabel(), "Kraken");
+			assertEquals(2, requested.size());
 		});
 	}
 

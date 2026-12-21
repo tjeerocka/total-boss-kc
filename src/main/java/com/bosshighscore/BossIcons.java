@@ -2,7 +2,9 @@ package com.bosshighscore;
 
 import java.awt.Image;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -18,6 +20,8 @@ final class BossIcons
 	private static final int SIZE = 18;
 	private final Map<String, Integer> sprites = new HashMap<>();
 	private final Map<Integer, ImageIcon> icons = new HashMap<>();
+	// Labels waiting for a sprite that is still loading, so each sprite is requested once
+	private final Map<Integer, List<JLabel>> waiting = new HashMap<>();
 	private final BiConsumer<Integer, Consumer<BufferedImage>> loadSprite;
 
 	BossIcons(BiConsumer<Integer, Consumer<BufferedImage>> loadSprite)
@@ -47,8 +51,28 @@ final class BossIcons
 			return;
 		}
 
-		loadSprite.accept(id, image -> SwingUtilities.invokeLater(() ->
-			label.setIcon(icons.computeIfAbsent(id, key ->
-				new ImageIcon(image.getScaledInstance(SIZE, SIZE, Image.SCALE_AREA_AVERAGING))))));
+		List<JLabel> labels = waiting.get(id);
+		if (labels != null)
+		{
+			labels.add(label);
+			return;
+		}
+		labels = new ArrayList<>();
+		labels.add(label);
+		waiting.put(id, labels);
+		loadSprite.accept(id, image -> SwingUtilities.invokeLater(() -> loaded(id, image)));
+	}
+
+	private void loaded(int id, BufferedImage image)
+	{
+		List<JLabel> labels = waiting.remove(id);
+		// Not in the game cache yet (e.g. before login): leave the name as text and try again on the next rebuild
+		if (image == null || labels == null)
+		{
+			return;
+		}
+		ImageIcon icon = new ImageIcon(image.getScaledInstance(SIZE, SIZE, Image.SCALE_AREA_AVERAGING));
+		icons.put(id, icon);
+		labels.forEach(label -> label.setIcon(icon));
 	}
 }
