@@ -20,7 +20,11 @@ import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
 
-/** Looked-up totals, search history and the last seen friends list, saved in the RuneLite config. */
+/**
+ * Looked-up totals, search history and the last seen friends list, saved in the RuneLite config. Searches and other
+ * single changes save at once; friends refreshes keep their lookups in memory until {@link #saveBatch()}, because
+ * saving rewrites every player and their gains (megabytes with a few hundred friends).
+ */
 @Slf4j
 @Singleton
 class PlayerStore
@@ -59,6 +63,10 @@ class PlayerStore
 	private Map<String, String> accounts = new HashMap<>();
 	// The name you're logged in with (or were, last time)
 	private String self;
+	// Batched lookups in memory that aren't saved yet
+	private boolean batchUnsaved;
+	// After close(), late lookups from the shutting-down plugin must not write anything
+	private boolean closed;
 
 	@Inject
 	PlayerStore(ConfigManager configManager, Gson gson)
@@ -75,6 +83,8 @@ class PlayerStore
 		gains = read(GAINS_KEY, GAINS_TYPE, new HashMap<>());
 		accounts = read(ACCOUNTS_KEY, ACCOUNTS_TYPE, new HashMap<>());
 		self = configManager.getConfiguration(BossHighscoreConfig.GROUP, SELF_KEY);
+		batchUnsaved = false;
+		closed = false;
 
 		// Saved by an older version without a boss list: look them up again instead
 		players.values().removeIf(totals -> totals.getBosses() == null);
@@ -89,16 +99,38 @@ class PlayerStore
 	/** Saves the lookup and moves the player's gain baselines along with it. */
 	synchronized void put(PlayerTotals totals)
 	{
-		put(totals, false);
+		record(totals, false);
+		savePlayers();
 	}
 
-	/** For the midnight lookup: it becomes the starting point of the day (and week, month, year) that just began. */
-	synchronized void putAtMidnight(PlayerTotals totals)
+	/**
+	 * For a friends refresh: like {@link #put}, but only in memory until {@link #saveBatch()}.
+	 *
+	 * @param atMidnight the midnight lookup becomes the starting point of the day (and week, month, year) that began
+	 */
+	synchronized void putBatched(PlayerTotals totals, boolean atMidnight)
 	{
-		put(totals, true);
+		record(totals, atMidnight);
+		batchUnsaved = true;
 	}
 
-	private void put(PlayerTotals totals, boolean atMidnight)
+	/** Saves the batched lookups, if there are any. */
+	synchronized void saveBatch()
+	{
+		if (batchUnsaved)
+		{
+			savePlayers();
+		}
+	}
+
+	/** Saves what is left and stops all saving, for when the plugin shuts down. {@link #load()} opens it again. */
+	synchronized void close()
+	{
+		saveBatch();
+		closed = true;
+	}
+
+	private void record(PlayerTotals totals, boolean atMidnight)
 	{
 		String key = key(totals.getName());
 		players.put(key, totals);
@@ -114,9 +146,14 @@ class PlayerStore
 		{
 			gains.put(key, atMidnight ? previous.recordPeriodStart(snapshot, zone) : previous.record(snapshot, zone));
 		}
+	}
 
+	// Writes every player and their gains, batched lookups included
+	private void savePlayers()
+	{
 		write(PLAYERS_KEY, players);
 		write(GAINS_KEY, gains);
+		batchUnsaved = false;
 	}
 
 	/** Keyed like {@link #key(String)}. */
@@ -171,7 +208,10 @@ class PlayerStore
 		}
 		self = name;
 		write(ACCOUNTS_KEY, accounts);
-		configManager.setConfiguration(BossHighscoreConfig.GROUP, SELF_KEY, name);
+		if (!closed)
+		{
+			configManager.setConfiguration(BossHighscoreConfig.GROUP, SELF_KEY, name);
+		}
 	}
 
 	synchronized String self()
@@ -211,8 +251,7 @@ class PlayerStore
 		history = renamed(history, oldName, newName);
 		friends = renamed(friends, oldName, newName);
 
-		write(PLAYERS_KEY, players);
-		write(GAINS_KEY, gains);
+		savePlayers();
 		write(HISTORY_KEY, history);
 		write(FRIENDS_KEY, friends);
 		return true;
@@ -327,6 +366,10 @@ class PlayerStore
 
 	private void write(String configKey, Object value)
 	{
+		if (closed)
+		{
+			return;
+		}
 		configManager.setConfiguration(BossHighscoreConfig.GROUP, configKey, gson.toJson(value));
 	}
 

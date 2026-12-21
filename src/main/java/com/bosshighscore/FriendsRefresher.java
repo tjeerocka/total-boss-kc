@@ -32,6 +32,7 @@ class FriendsRefresher
 	private final BossLookupService lookups;
 	private final BossHighscoreConfig config;
 	private final PanelPresenter presenter;
+	private final BatchSaver saver;
 
 	// Set while waiting for the friends list to finish loading after login, null otherwise
 	private FriendListLoad friendListLoad;
@@ -42,7 +43,7 @@ class FriendsRefresher
 
 	@Inject
 	FriendsRefresher(Client client, ClientThread clientThread, ScheduledExecutorService executor, PlayerStore store,
-		BossLookupService lookups, BossHighscoreConfig config, PanelPresenter presenter)
+		BossLookupService lookups, BossHighscoreConfig config, PanelPresenter presenter, BatchSaver saver)
 	{
 		this.client = client;
 		this.clientThread = clientThread;
@@ -51,6 +52,7 @@ class FriendsRefresher
 		this.lookups = lookups;
 		this.config = config;
 		this.presenter = presenter;
+		this.saver = saver;
 	}
 
 	void start()
@@ -66,10 +68,14 @@ class FriendsRefresher
 		}
 		refreshedThisLogin = false;
 		friendListLoad = null;
+		progress = null;
+		lookups.cancelBatches();
 	}
 
+	/** Also after logging out: lookups still in memory are saved then, not 30 seconds later. */
 	void onLoginScreen()
 	{
+		saver.saveNow();
 		refreshedThisLogin = false;
 	}
 
@@ -120,12 +126,15 @@ class FriendsRefresher
 		List<String> due = names.stream()
 			.filter(name -> force || isDue(store.get(name), now, maxAge) || store.lacksBossDetail(name))
 			.collect(Collectors.toList());
-		lookUpAll(due, store::put);
+		lookUpAll(due, totals -> store.putBatched(totals, false));
 		presenter.render();
 	}
 
-	/** Looks the players up one per second, saving each with {@code save}, and shows how far along it is. */
-	private void lookUpAll(List<String> names, Consumer<PlayerTotals> save)
+	/**
+	 * Looks the players up one per second, keeps each with {@code keep}, saves at most every 30 seconds and once all
+	 * are done, and shows how far along it is.
+	 */
+	private void lookUpAll(List<String> names, Consumer<PlayerTotals> keep)
 	{
 		if (names.isEmpty())
 		{
@@ -138,7 +147,8 @@ class FriendsRefresher
 		{
 			Consumer<PlayerTotals> onFound = totals ->
 			{
-				save.accept(totals);
+				keep.accept(totals);
+				saver.saveSoon();
 				presenter.render();
 				finished(current);
 			};
@@ -153,6 +163,10 @@ class FriendsRefresher
 	private void finished(RefreshProgress finishedFor)
 	{
 		String status = finishedFor.finishOne();
+		if (status.isEmpty())
+		{
+			saver.saveNow();
+		}
 		// A newer refresh owns the status line; an older one only finishes its lookups
 		if (finishedFor == progress)
 		{
@@ -176,7 +190,7 @@ class FriendsRefresher
 		List<String> due = store.friendNames().stream()
 			.filter(name -> isDue(store.get(name), now, Duration.ZERO))
 			.collect(Collectors.toList());
-		lookUpAll(due, store::putAtMidnight);
+		lookUpAll(due, totals -> store.putBatched(totals, true));
 		scheduleMidnightRefresh();
 	}
 

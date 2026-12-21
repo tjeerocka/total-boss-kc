@@ -10,6 +10,7 @@ import net.runelite.api.events.GameTick;
 import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ClientShutdown;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.game.SpriteManager;
 import net.runelite.client.plugins.Plugin;
@@ -87,9 +88,26 @@ public class BossHighscorePlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
+		stopAndSave();
+		clientToolbar.removeNavigation(navigationButton);
+	}
+
+	/**
+	 * Closing RuneLite doesn't shut plugins down, so lookups still in memory are saved here. RuneLite's ConfigManager
+	 * writes its file in its own shutdown handler, which runs after plugin handlers like this one.
+	 */
+	@Subscribe
+	public void onClientShutdown(ClientShutdown event)
+	{
+		stopAndSave();
+	}
+
+	// Waiting lookups are dropped first, so nothing can save after the store is closed
+	private void stopAndSave()
+	{
 		friends.stop();
 		search.stop();
-		clientToolbar.removeNavigation(navigationButton);
+		store.close();
 	}
 
 	@Subscribe

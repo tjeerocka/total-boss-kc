@@ -5,7 +5,12 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
@@ -28,6 +33,40 @@ public class PlayerStoreTest
 	{
 		store = new PlayerStore(mock(ConfigManager.class), new Gson());
 		store.load();
+	}
+
+	@Test
+	public void batchedLookupsWaitForSaveBatch()
+	{
+		ConfigManager config = mock(ConfigManager.class);
+		PlayerStore batched = new PlayerStore(config, new Gson());
+		batched.load();
+
+		batched.putBatched(player("6hit", 2972, 1_000), false);
+		batched.putBatched(player("Jern Henrik", 23434, 1_000), false);
+		assertEquals(2972, batched.get("6hit").totalKills(ALL));
+		verify(config, never()).setConfiguration(anyString(), eq("players"), anyString());
+
+		batched.saveBatch();
+		batched.saveBatch();
+		verify(config, times(1)).setConfiguration(anyString(), eq("players"), anyString());
+		verify(config, times(1)).setConfiguration(anyString(), eq("gains"), anyString());
+	}
+
+	@Test
+	public void closeSavesWhatIsLeftThenIgnoresLateLookups()
+	{
+		ConfigManager config = mock(ConfigManager.class);
+		PlayerStore closing = new PlayerStore(config, new Gson());
+		closing.load();
+		closing.putBatched(player("6hit", 2972, 1_000), false);
+
+		closing.close();
+		closing.put(player("Jern Henrik", 23434, 2_000));
+		closing.addToHistory("Jern Henrik");
+
+		verify(config, times(1)).setConfiguration(anyString(), eq("players"), anyString());
+		verify(config, never()).setConfiguration(anyString(), eq("history"), anyString());
 	}
 
 	@Test

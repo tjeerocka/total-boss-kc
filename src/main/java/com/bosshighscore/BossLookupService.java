@@ -2,8 +2,10 @@ package com.bosshighscore;
 
 import java.io.IOException;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -31,7 +33,8 @@ class BossLookupService
 	private final ScheduledExecutorService executor;
 	private final AtomicLong lastSearchMillis = new AtomicLong();
 	private final AtomicLong nextBatchMillis = new AtomicLong();
-	private final Set<String> queued = ConcurrentHashMap.newKeySet();
+	// Waiting batch lookups by lower case name, so the same player isn't queued twice and shutdown can cancel them
+	private final Map<String, Future<?>> queued = new ConcurrentHashMap<>();
 
 	@Inject
 	BossLookupService(HiscoreClient hiscoreClient, ScheduledExecutorService executor)
@@ -77,19 +80,30 @@ class BossLookupService
 		Consumer<String> onMissing)
 	{
 		String key = name.toLowerCase(Locale.ROOT);
-		if (!queued.add(key))
+		// Claimed with a placeholder first, so two refreshes can't both queue the player
+		CompletableFuture<Void> claim = new CompletableFuture<>();
+		if (queued.putIfAbsent(key, claim) != null)
 		{
 			return false;
 		}
 
 		long now = System.currentTimeMillis();
 		long slot = nextSlotMillis.updateAndGet(previous -> Math.max(previous + spacingMillis, now));
-		executor.schedule(() ->
+		Future<?> lookup = executor.schedule(() ->
 		{
 			queued.remove(key);
 			lookup(name, HiscoreEndpoint.NORMAL, onFound, onMissing);
 		}, slot - now, TimeUnit.MILLISECONDS);
+		queued.replace(key, claim, lookup);
 		return true;
+	}
+
+	/** For shutdown: drops every waiting batch lookup, so none of them saves after the plugin stopped. */
+	void cancelBatches()
+	{
+		queued.values().forEach(lookup -> lookup.cancel(false));
+		queued.clear();
+		nextBatchMillis.set(0);
 	}
 
 	private void lookup(String name, HiscoreEndpoint endpoint, Consumer<PlayerTotals> onFound,
