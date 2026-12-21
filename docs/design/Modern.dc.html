@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Modern · Total Boss KC</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>
+*{box-sizing:border-box}
+body{margin:0;background:#1C1B1A}
+main{
+ --background:#1C1B1A;--panel:#242322;--rowAlt:#292826;--inset:#171615;
+ --accent:#FFCA62;--count:#FFE1A0;--gain:#86E879;--muted:#C0B9AF;
+ --pale:#F6F0E7;--button:#35322E;--buttonText:#EEE5D8;
+ --selected:#393126;--selectedText:#FFD478;--selectedEdge:#FFBD46;
+ width:242px;height:720px;overflow:hidden;display:flex;flex-direction:column;
+ font:12px/1.2 sans-serif;color:var(--pale);background:var(--background);
+}
+main[data-theme=runelite]{
+ --background:#282828;--panel:#1E1E1E;--rowAlt:#232323;--inset:#181818;
+ --accent:#FFA31A;--count:#FFF;--gain:#37F046;--muted:#B7B7B7;
+ --pale:#E6E6E6;--button:#383838;--buttonText:#EEE;
+ --selected:#393939;--selectedText:#FFF;--selectedEdge:#DC8A00;
+}
+header,footer{width:225px;padding:0 6px}
+button,input{font:inherit;color:inherit;min-width:0;border:0}
+button{cursor:pointer;background:transparent;padding:0}
+button:hover{color:var(--selectedText)}
+button:focus-visible,input:focus-visible{outline:1px solid var(--accent);outline-offset:-2px}
+img{image-rendering:pixelated;object-fit:contain}
+svg{width:15px;height:15px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1,.bar,.card,nav,.stat,footer label{display:flex;align-items:center}
+h1{height:38px;margin:0;padding:0 3px;gap:7px;color:var(--accent);font-size:15px}
+#theme{margin-left:auto;width:24px;height:26px;color:var(--muted)}
+input[type=search]{flex:1;padding:0 8px;background:var(--inset);border:1px solid var(--button)}
+input::placeholder{color:var(--muted);opacity:1}
+.search,.home,nav button{background:var(--button);color:var(--buttonText);width:32px;height:100%}
+.search{color:var(--accent)}
+.card{height:59px;margin:7px 0;gap:10px;padding:5px 8px;background:var(--panel);border:1px solid var(--selectedEdge)}
+.crest{width:40px;height:40px;display:grid;place-items:center}
+.profile{min-width:0;flex:1;font-weight:bold}
+.profile b{color:var(--count);font-size:22px}
+.profile small{color:var(--muted);font-size:11px;font-weight:normal}
+.home{margin-left:auto;width:24px;height:24px}
+nav{height:28px;gap:3px}
+nav button,.periods button{flex:1;border-bottom:2px solid var(--button);font-weight:bold}
+button[aria-pressed=true]{color:var(--selectedText);background:var(--selected);border-bottom-color:var(--selectedEdge)}
+.bar{height:30px;justify-content:space-between;padding:0 4px;color:var(--muted);font-size:11px}
+.bar button{color:var(--buttonText);height:100%}
+.bar svg{width:13px;margin-right:4px}
+#status{font-size:11px;color:var(--accent);padding:3px 4px 6px}
+#list{min-height:0;overflow-y:scroll;overflow-x:hidden;scrollbar-gutter:stable;flex:1;background:var(--inset);border-block:1px solid var(--button)}
+::-webkit-scrollbar{width:17px;background:var(--inset)}
+::-webkit-scrollbar-thumb{background:var(--muted);border:5px solid var(--inset)}
+.entry{width:225px}
+.row{display:grid;align-items:center;grid-template-columns:20px 20px minmax(0,1fr) auto 12px;gap:4px;text-align:left;width:225px;height:35px;background:var(--panel);padding:0 5px 0 2px;border-bottom:1px solid var(--inset)}
+.entry:nth-child(even) .row{background:var(--rowAlt)}
+.entry .row[aria-expanded=true]{background:var(--selected)}
+.rank{text-align:center;color:var(--accent);font-size:11px}
+.name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:16px}
+.row .name{font-size:12px}
+.name small{display:block;color:var(--muted);font:10px/13px sans-serif}
+.row b,.stat span{font-size:12px;color:var(--count)}
+.row svg{width:12px;color:var(--muted)}
+.row[aria-expanded=true] svg{transform:rotate(180deg);color:var(--accent)}
+article{width:225px;background:var(--inset);padding:5px 10px 8px 13px;border-left:2px solid var(--selectedEdge)}
+h2{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--accent);margin:3px 0}
+h2:after{content:'';height:1px;flex:1;background:var(--button)}
+.stat{height:22px;gap:6px;color:var(--pale);font-size:12px}
+.stat span{margin-left:auto;font-weight:bold}
+.periods{display:flex;gap:2px;margin:4px 0}
+.periods button{background:var(--button);height:37px;font:11px/15px sans-serif;color:var(--accent)}
+.periods strong,.stat .plus{display:block;font:bold 11px sans-serif;color:var(--gain)}
+footer label{height:30px;gap:6px;color:var(--pale);font-size:11px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--accent)}
+.empty{padding:15px;text-align:center;color:var(--muted)}
+</style></helmet>
+<main data-theme="{{theme}}">
+<header>
+<h1><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAyklEQVR4Xu2YwQ2DMBAEDUopPCiGKigiRaQIqqCYPOglfP3glFsdznmjnTfGWu1YcC5FiBBDaHXF8Sof5F3T8569R2TTHqEPACuEqoKCqkXfAH0Al0KttbHw6ETfAH0AU6EsbVCd6BugD/BAPzTLNn9dsq/vy2ciay3oG1CAbNRANmogG/oG9C+Uzf8qFLnzuQtNZAy4hvpf6uTRpob+ENMHgBVqoROqjRTqCXio92AN79awH4H+ENMHaKJQC1V0L9Qr9GdAAYQg5wTCvSNBwF9GBAAAAABJRU5ErkJggg==" width="22" alt="">Total Boss KC<button id="theme" onClick="{{swap}}" aria-label="Switch theme" title="Switch theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></svg></button></h1>
+<div style="display:flex;gap:4px;height:28px"><input type="search" maxlength="12" placeholder="Search player" aria-label="Player name" value="{{query}}" onChange="{{typeQuery}}" onKeyDown="{{enter}}"><button class="search" onClick="{{search}}" title="Search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button></div>
+<div class="card"><div class="crest"><sc-if value="{{hasIcon}}"><img src="{{icon}}" width="32" height="32" alt=""></sc-if></div><div class="profile"><span class="name">{{name}}</span><b>{{total}}</b> <small>total KC</small></div>
+<sc-if value="{{away}}"><button class="home" aria-label="Home" title="Back to 6hit" onClick="{{home}}"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M6 9v12h4v-7h4v7h4V9"/></svg></button></sc-if></div>
+<nav><button id="friends" aria-pressed="{{friendsActive}}" onClick="{{friendsTab}}">Friends</button><button id="historyTab" aria-pressed="{{historyActive}}" onClick="{{historyTab}}">History</button></nav>
+<div class="bar"><span id="count">{{count}}</span><button id="action" onClick="{{action}}"><sc-if value="{{isFriends}}"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M20 11a8 8 0 1 0-1 6"/></svg></sc-if>{{actionLabel}}</button></div>
+<sc-if value="{{busy}}"><div id="status" role="status">{{status}}</div></sc-if>
+</header>
+<section id="list" aria-label="Player rankings">
+<sc-if value="{{empty}}"><div class="empty">Search a player to start</div></sc-if>
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="10">
+<div class="entry">
+<button class="row" onClick="{{row.toggle}}" aria-expanded="{{row.open}}"><span class="rank">{{row.rank}}</span><span><sc-if value="{{row.hasIcon}}"><img width="18" height="18" src="{{row.icon}}" alt="{{row.boss}}"></sc-if></span><span class="name" title="{{row.name}}"><span style="{{row.color}}">{{row.name}}</span><small>{{row.age}}</small></span><b>{{row.total}}</b><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+<sc-if value="{{row.expanded}}">
+<article>
+<sc-if value="{{row.zero}}">No recorded boss kills</sc-if>
+<sc-if value="{{row.hasIcon}}">
+<h2>Top bosses</h2>
+<sc-for list="{{row.bosses}}" as="boss"><div class="stat"><img width="18" height="18" src="{{boss.icon}}" alt="">{{boss.name}}<span>{{boss.value}}</span></div></sc-for>
+<h2>Gains</h2>
+<div class="periods"><sc-for list="{{row.periods}}" as="period"><button aria-pressed="{{period.active}}" onClick="{{period.choose}}">{{period.label}}<strong>{{period.value}}</strong></button></sc-for></div>
+<sc-for list="{{row.lines}}" as="line"><div class="stat"><sc-if value="{{line.hasIcon}}"><img width="18" height="18" src="{{line.icon}}" alt=""></sc-if>{{line.name}}<span class="plus">{{line.value}}</span></div></sc-for>
+</sc-if>
+</article>
+</sc-if>
+</div>
+</sc-for>
+</section>
+<sc-if value="{{isFriends}}"><footer><label><input id="zeros" type="checkbox" checked="{{zeros}}" onChange="{{toggleZeros}}">Show friends without kills</label></footer></sc-if>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["modern","runelite"],"default":"modern"},"$preview":{"width":242,"height":720}}'>
+class Component extends DCLogic {
+ constructor(props){
+  super(props);
+  this.icons={"Kraken": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAQCAMAAAAs2N9uAAAAY1BMVEUAAAAAAAAAAACEdg6rjBWIeQ6jhRJrWwpcUQmPfRKOdBKHbQ5/aw5xag59Zw5vZQ5uYA5YTQlSSwlYSAmpnZ2UeHavjxWZhxKMgxKdgBKSeBJ2bg52aA5hWwlhVQlNPwlJPAkQdNzIAAAAAnRSTlMAlm//+0kAAABzSURBVBjTpY5JEoAgDARlArjv++7/X6kBSr15sA8pZqqpxPtAQLzfZpa4KzTcwX9bnHi4ZIQ4AHInoazAXFUBRrBFKtmrIV2POsgyBfsVUappruPQWLbLlRyj7clYlJYdUQJ3UltQ2ENKPbFjLUbYXf84AQ/VA4lHzVBRAAAAAElFTkSuQmCC", "Wintertodt": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAATCAMAAABFjsb+AAAAhFBMVEUAAAAAAAAAAAC4cBWKODETFhZDSEg+Q0M6Pz9tKydoKSVdJSBYIyBLHhu/dBi+ZRe7chWSbhJHS00nMTFhJyPEeBhHGxiqgBWsaRWyXhWvXRWcdRIxNjaENC96MSsnKSltIBtqIBtRIBvFahivhBWgeBKjVxKVTxKMShI4FRJ9Xg4rEg5ySXoeAAAAAnRSTlMAlm//+0kAAACUSURBVBjTldDHEsMgDATQsBgXMODu2E7v5f//LzAiOcQn7/FpZzTSalkYwGakO/wxTrob7w+ABlTLb5xSanwp5zwie5FBKcWjyON6EqBa0zgiE2SQcvDm9SJoB7LBNbwUfUnEkI2cUkzPsOFQx2drnLT9WwQ71kkcW2tMe90HYwCyXVUlabqhK34MuU1SzD7jW0vyAc4oBtLVjMhTAAAAAElFTkSuQmCC", "CG": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAATCAMAAABFjsb+AAAAkFBMVEUAAAAAAAAAAADhVEjvo5zmcGbgUEOiOC7qiYDkZVrjXVHWSz7skIfpgnnofHLlbGLiV0vaSz+0PjSVMyt0KCH0v7rzu7XxsKrwqqTun5jum5Tsk4vrioLqhXzndGnlaV7RSDzLRju4QDauPTKcNi2ILydlIx1NGxa/QzinOjCNMSmCLSZ5KiNrJR9fIRwsDw1HPoInAAAAAnRSTlMAlm//+0kAAAC3SURBVBjThZDXDsIwDEXJzeimk9G9y4b//zvSlqZIPOAHX+XoxLK8+V8EZAlVoNMLPr49F2PvZF9FQ4rYapgEgExJsYFzAZGEmxEg0zAhvaoGMjtxu+EOwXOQURatxg5Ht3821FSTSl13Cl56VJunztRmx8yygpnMzIrjQxEGwfWFD0MlGEuMsG6Gk2KU7naGHlH/9liZt9+LnHuijxSzfDh2ap5DTf0lAAFLKZZNFlfnLX6OuTpv8roJRW+eVRIAAAAASUVORK5CYII=", "Zulrah": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAATCAMAAABFjsb+AAAAk1BMVEUAAAAAAAAAAADHx6qZO6jDwqKLN5lpaVPQ0LijP7PMy7G8u5e0tJCxsYyurYqop4WlpYOhoYCJgH6DenqXl3hpKXODg2hOKVhCGEgfCSTd3czV1L+SOKC/vpy4t5KFM5JwOn9xLHyamntqOHqSknSIh2t2dV1zc1xubVdPH1dLHVNkZE9cXEk+H0c6HUNNTT0XCRriVSVwAAAAAnRSTlMAlm//+0kAAACCSURBVBjTddBVDsNADATQ7Cw0zFhmpvufrh+NlHitzOfTWLLGmYoAIGz6dp2FeL3bNgWtNc3tnhCD2R5OVUWOsTSb8LGrx4hYKZOc8xwjizxPrY7FDOS7uAiC+m+Daq1Lag58KbMLNQHXTUsICxdR9mEIf/3kS8j9lSPmIfiOfY/nB04kBlFq0F6GAAAAAElFTkSuQmCC", "Vorkath": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAATCAMAAABFjsb+AAAAw1BMVEUAAAAAAAAAAABUTlS8wrmQlotKeIXM0MnFysKNlIiGjIJmpbW2vLJkobFclKNWi5mbo5aWnJGRmI1NfIl8c3pFcHogNDrN0cvCx79pqLm5v7WxuK2epppShZFQgIxIdH9CanRxanE+ZW9uc2s8YWs4WWIxT1dRSlElO0HT19HIzcVws8VusMFinq5gmqmpsaWor6KDjY19hoeLkIaAhXt3bnNzeXByd25uZmtqYmpnbGRYUlhQVE0oQkhCPUJCRUARHSCUslCXAAAAAnRSTlMAlm//+0kAAAC9SURBVBjTfc3VEsIwFARQsm1Sb6nh7u7u//9VyG3ggYF92jm5k039CAP7qlAhDSXQ28OYPMtRRTa7ARmK2havomkBnmEMff1Aput63nI8EygM1BPZaDi1LWdSaama6l9BHyNyPc+18s7YbCYbdpFXRDUScfsGIgZ7yUNXhGW/k5H7ucJs1azv/Vq79zbOuRlduvWS8TEThqIoR1Frdc7S0sGDgnV1vgCYtG7aMHYCidBuOYzjRgMSCAE6+pM78gINGUrHdWEAAAAASUVORK5CYII=", "Abyssal Sire": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAMAAABhEH5lAAAAVFBMVEUAAAAAAAAAAAAzLi6gVBE5NDR9QQ0+OTmLSBEsKiqqWhSnWBSDRA13Pg0oJia0XxSbURGWThEhHh67YhWtWxSQTBFlNAhcEQgaFxdaLwhVEQhBDQCEn6lPAAAAAnRSTlMAlm//+0kAAACPSURBVBjTTc9XEsMgDATQsItoNi6JS8r97xlPEJD905tFwK3E4IrRQefROdfRgKSQa/igSUkYnRJYU6huhiejy4VUvWeccr8U8+xFhDzQStv2o3jUGh5zGuz+Ft5fqJSGZV2CcLpXSnYNo7X55ASju/YAWDtkxmd/moG9TPj/94uAJFrqtGipHj5hirS0+Qsm2QSvj1hBNAAAAABJRU5ErkJggg==", "Cerberus": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAARCAMAAAA11AaTAAAAQlBMVEUAAAAAAAAAAAAfAABMDgkWERFkEwk+CQAwCQAoGxpvFg4oAABaEglTEglEDgA3CQB3dFLgqRy+kBmNHxKGHA52GQ6f0g+DAAAAAnRSTlMAlm//+0kAAAB0SURBVBjTTY9JDgQxCANDAVmmt1n//9VRRyQKt7ItAykJIkiaQ4G8CJjb72CgkI9TfTKPWqo7Mn2rmy4BobX2VGaC21ezoZBf76L3EJzNFhb2r1FKDU6c9uHSS0fBDgKVQpxEXxNvSPBG7gHc6TIefvQIkv5/lALV1ZSBFwAAAABJRU5ErkJggg==", "Giant Mole": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAQCAMAAADH72RtAAAAdVBMVEUAAAAAAAAAAAA9NSpJPzElIRlNQjMvKiFEPDBZUUc5MScsJRtORTlCOCwXFBBqYFRlW1BeVUpVTUNUSDg1LiMeGxW6kGqyimZGQDg6NS4xLie8vLK1tardu5+enpPWrYmhfFxwZlmYdVaQb1KGZ0x4XEVSSkKtcaeeAAAAAnRSTlMAlm//+0kAAACeSURBVBjTTY9VEsMwDETjVcwQxjLe/4i13ckk+yU9raj4iwFgKdjzIYTI9lxKaS0PmxHSGKLeci4/V2QLEXkykcxvsAy8KpVPpM9NIFVGKZKcD8hTfAKiJGkjSSbMbSeiFJleLmtEuF2ATjjnvmqFfqLAaQKEcJ3WzmCckO5jDFrrpmna/RfUlUKo2rRrI/UCVPcDeYwvpP7j8+et/gOjJgbpCRW+8wAAAABJRU5ErkJggg==", "Nex": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAMAAABhEH5lAAAAxlBMVEUAAAAKCgtANkYTERF8Z4lTRluHbpN2YoJxXnxaTWUwKDSWgq6KcZd6ZYavlWtiUWtRQ1l5aE14UUtGOks3Lz1gQTwnIyudhbF0YH/BpXe5nnFpZW9YSWBaWF9UUlpIPE4+NEM6M0FRRjQqJi09NSgdGx8YFxoiHhf6+fjl4uDBtbSUgauSf6mZfaeMeaGoo5qNdJqGdJqAao1kWHOnj2abhGCVgF1NQFOEWlJLSVBFQkhqW0JkRUA0LDhLQTAvKSAsJx4RERMHuoe1AAAAAXRSTlMAQObYZgAAAL1JREFUGNN10EcOwkAMBVD+zKT3Ru+EhN575/6XIpoQFCHlr+wnL2yXioMk//3eySuwrtXcm+NsgUymGju5QWArwtcw0zTG3IB4iuqDCyoGM5gkdzpql/AxLKqCKK4kr2mRLulxkhWIo3H1OFneYRNOQhkbUa/YSlIgpXYEWdfnvaagAhdOrTfqlMoepUOgzamRVJJEqR/FwIATysDOsPxBGKOFdLEzUDcttf94ooHf0aZ5uPbDV/7wLAWv+wAVKQ0CScF+QAAAAABJRU5ErkJggg==", "Tempoross": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAMAAABhEH5lAAAArlBMVEUAAAAAAAAAAAAAAABMZWlbfIBUdXdScXRQb3FJZ2pHYWQ+VlpPbm9LaWxLZGhAWV07VFc5T1I0SEg65+ZhiYtig4dWd3tNa21OZ2xEX2M6Tk04TEsvQ0QqPj5plplljY9fh4hdhoVZgoRRam5DXGAIDQ1okZNcjJBfhIhef4RZe39Pd3ZZcnZQcXZYcXVJb3JTcW9HZWc+ZmU5W1xAWlcuR0spQUMmOz4sNzsZJiliLkw2AAAAA3RSTlMAlhtXCCCuAAAAyklEQVQY03XP15LCMAwF0Giv7dhOJ4UEEjrb+y7t/38MxcADzOAHX+t4NBp5dw8BoBt4ns6uFPNiMnmUUuGChGI2zRe5/+oPcZaynBdPi1IrJnIiqxcpv/K/KByKBkxQlarkm9LLz8hkqxOF4fvHr290JLbWOvKj5FvHYhMnqRHCkbbZYVkLG4wGqHsi1Anw06x6gYl5JMw/iJAGScvZxik8hGNwdxakHbwHBFzBDlz7aLx3X1yhWVM/pO3ASdit+eqFo4PL8+LX7yNDDgyUHMpw6QAAAABJRU5ErkJggg==", "Barrows Chests": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASBAMAAACk4JNkAAAALVBMVEUAAAAAAAAAAAAeHhU/PyoYGA4lJRhLSjJERC8rKxs0NCMvLyA6OCedj2qPg2H9bGFNAAAAAnRSTlMAlm//+0kAAAB1SURBVAjXYwABIQEGKNBTgDIYdRUhDCGltUZgJqOKz+nkIBCTycXFZ5ppEEjSxcVrJpil0eLitdMYxFLvaIGxlFqUVifDWHAxRTUIq0hFKQ3KEtIEsgRALAa1NONQBaDJQFayKUiMCcgyDgWpY1QEukZJkQEAHEIcXNyX8DIAAAAASUVORK5CYII=", "Dagannoth Rex": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAARCAMAAAAIRmf1AAAAY1BMVEUAAAAAAAAAAAA9OjFkX09sZlZdV0lxa1p7emJpYlRgW01maiV+fWVRTUFPSj9xditscCd7c2J4d194cF9zc1xYUkZCPTN1bl5tbVheXkpISDpFRTd2eyxhZiVNURs8PRUVFRLciPhwAAAAAnRSTlMAlm//+0kAAACTSURBVBjTTc9XEoMwDARQtJLcANNJL/c/ZTwJsb1fmjcqoyaHADrKQtYcWki8yIZaENR17oqKjIg4XUIxTOqF2WqPar1dXM8p+QhOYjrn1rMm/Jsanu/D2D4iqLIh0VMkIhvz2LYvyJb7CDyvlxsIezZYz9IZNOjfyMZsfEgmoGKT8QJK1pR9e1AfAa3//YboN/oBGrsFDPJwgAkAAAAASUVORK5CYII=", "General Graardor": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAAQCAMAAAAs2N9uAAAAtFBMVEUAAAAAAAAAAABkc1w+OjlhWlpBPTxVa1VbW1VbaVNYUlJNSUdIVEPIwKxqeWFgeGB2X15ddV1dV1etp3SFbGtdXVdSZ1JXV1FQZFBRXUpPTElgXUFGREFAUUBFQEBCQj05RDc8NzcsOSwwJiYXFBSBgXiQi3N1dGyCaWZie2Jzb1xjY1tWUFBVYk1RUUpnZEZNWkZUQ0JcWD1NPT1KPDpDNTU1MDAoPCg8OiggIB1RQglIOglxca/nAAAAAnRSTlMAlm//+0kAAACqSURBVBjThY5VEsNADEO7yoa5YaYyM97/Xt1MM5n0q/qy30iyR50ISDf1ADrwQyGKHKclGCIdnKw/MHAS3LkIQKCe0FdhqzmeJO0SkO9+rRpZdtaS5O0ps8EwbWN5eb3jw60q6KpFps3OGbIZaVRIhTYIOyxDy7Ws4zlXVQFtVVYvXEXZxDltoGjMBT+rMeZ5ZSbQCUS/xAhB8WSEH6ctms5VsOBApH//rz42QwsO76rFegAAAABJRU5ErkJggg==", "Duke Sucellus": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAPBAMAAADwnzkiAAAALVBMVEUAAAAAAAB4MzXFtIpyWXwqGxVZT1ZxTGNWOEs5L0myVmyZi2uaTltRRGQ0XV4d39CgAAAAAXRSTlMAQObYZgAAAIJJREFUCNdjYGBgFGAUAFIg1kZpAQhDcGu0IJgpaKkdNFkQJCT8eHaknaEgkOVkNFdTWdMRyLrrAgIXgdJCVqtWmTiBtIiaWpmaqoFYQqGmpkEgFmORjaqOkVojkFWudOaMUkYhA4N4RZuSUlpHuQCDeKNEWlqjYLsAg6AAo6AgiAIA3TgaddR7RDgAAAAASUVORK5CYII=", "TFA": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASBAMAAACk4JNkAAAAJ1BMVEUAAAAAAABibFkvNCpFTD5TXEw4PjNMVEVxfWdctTw4biRDhCtb3y3NRZl/AAAAAXRSTlMAQObYZgAAAJZJREFUCNdjAAJBQUEGMGBsUtIQALMklJSUGsFCqkFKqkECIFb18tCq7WDWnCkunifBLKvJSpaLwSxlI2NlIzBLSHV3kCKYZWgS6iwMYokZuoaGCCcCWSKCyh1Ggo5AyRJhqVULDd0FGBgdk4VnGpqJAFmFiRnGbWLiAgyijonJHWZiIoEM4uICYi6JjIWFQGcKMIKQIAATnRwH/r0uTAAAAABJRU5ErkJggg==", "Thermy": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAATCAMAAABFjsb+AAAAw1BMVEUAAAAAAAAAAABlaW0AAAE7QjRJU0E1PDAkIyJscHVhZWhbYmNYW15QUVZHSk0uNSoVGA1paXCQi2F9eVVTWVNiXE1wbUxDSEM/OzY9SCgqMCYZGx3j4Brc2hrQzhh+hZ94fpaZkHmPhnFmbm6bm2qEfGljXFtVV1uFgVpXXVdbVVVKUVF1dVBWUUVFTT1KRjre3DkwMjUwNTBIVC6vrixAQCo1MiomKCa9uxggJhWkoxOfnRGVlBGLiREVFRF/fg1tbA1vnafNAAAAAnRSTlMAlm//+0kAAAC2SURBVBjTVdBXjgIxEEXR8XUnOjLkIU0m55xh/6vCUgN2P3+4dFTSk+rtEYF66ahBEmaQJtKXXQ9DkSBjRRJt71Q+Y2+nfm25769mo9DrIIwOisWoUFFk2Bo8+DOQcQ2m8DNC26B24QrzstkR/QbxMBdmOsIg8P0o20G/VF00QGiybac0qW7rCUKT6/zbjltPElLD2bMpWwdr5TJ7LPIBx3br3Lq5kOdlJ0ulvcw/TSAEadJj3wH1vQtdSnxW6gAAAABJRU5ErkJggg==", "Hespori": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAMAAABhEH5lAAAAnFBMVEUAAAAAAAAAAABUTU21pHqIfmy5qH2woHaLel09ODiNgnCLf15zUXqrm3OomXKDdFhEPz/CsYS+roF4VX6yo3mViXZuTnSklW91bV5kXVxbVVV4alFXUVF0Zk5sX0lPSUlnXEZMRkYqKCiZjXmilG6gkmyejGuCd2ZuZmaViGV/dWWQhGJdQmJnYGBsZFZnXlJeVEBWTDpORTU1MDB80YXmAAAAAnRSTlMAlm//+0kAAACeSURBVBjTXc9XEsMgDATQILAdcO89ttN7vf/dguMEMdkv5s1qkGZTCAD5PpUs+Z8BhyCYDEvPxxAAThMoDZl9XfvwG2u3Qgijut5aRX2RpsLYve7YWhSr2HGOnM+ReifOsvPQNYp8+zCXyfMS1I90s/Y899LganCiY6oEcHnbtUwzslydPEmMUY14x2SopbfomEQjAsyMwvBzNRqAgjeJAAjzPjYN0AAAAABJRU5ErkJggg==", "Obor": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABMAAAASCAMAAACO0hVbAAAAvVBMVEUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACRdVLHoXGtjGGwjmPVsoi1m3qihFyGcVmbfVfTrn6njnGdhmuQemJ+a1V7aFKMcU+HbUvaupXXtYy5nHm+mmuYgWaqimCVfWClhV2KdVyXelWVeFRyYU0JCAbcv52pnZu/qZPUr4K3nn+wlnfQqHaulXaXhHG4lGi1kmaghGKnh16Ve1qMdVqDb1iUclORcFN7Y0ZhUUArJBwqIhj94NrSAAAACnRSTlMAlurcwKWBc1c8xLTNVQAAAKpJREFUGNNd0EUOwzAQBdAm5XHsOA4zQ5kZ7n+sZtHKTv/KevrWaKb3iwQgfZ9cVkHTVZgFoWoo0KmF6tLYKG+hCKrSJt4T4AjbJCEEazoCblFmZ3lLvmBqfJjvKoQ8wQyCF5FWolIwoqMT1pDHe1PQ/Uea5pXP5w5flBUYn91nn3916O2Oj9caxtxsSk27qMV9B2xtWsxpxBNMwLQs5kJPjHxx3P/7jWRRPtZRDg0h0TP/AAAAAElFTkSuQmCC"};
+  this.friends=[{"name": "Jern Henrik", "total": 23434, "bosses": [["Kraken", 1978], ["Dagannoth Rex", 1384], ["Cerberus", 1329]], "gains": [34, 247, 247, 247], "breakdown": [["Kraken", 20], ["Cerberus", 14]]}, {"name": "Bruce Iee", "total": 22562, "bosses": [["Nex", 1522], ["Cerberus", 1503], ["Zulrah", 1425]], "gains": [15, 24, 24, 24], "breakdown": [["TFA", 15]]}, {"name": "fabiandooom", "total": 20954, "bosses": [["Vorkath", 3120], ["Zulrah", 2870]], "gains": [0, 12, 12, 12], "breakdown": []}, {"name": "Zulrah Enjoyer", "total": 9412, "bosses": [["Zulrah", 6120], ["Vorkath", 1844], ["Kraken", 702]], "gains": [61, 240, 702, 5120]}, {"name": "6hit", "total": 3084, "bosses": [["Kraken", 982], ["Wintertodt", 515], ["CG", 177]], "gains": [46, 106, 106, 106], "breakdown": [["Giant Mole", 41], ["Zulrah", 5]]}, {"name": "weNtezz", "total": 503, "bosses": [["Barrows Chests", 320]], "gains": [0, 0, 0, 0], "breakdown": []}];
+  this.me=this.friends.find(p=>p.name==='6hit');
+  this.friends.push(
+    {name:'Bank Standard',total:2203,bosses:[['Wintertodt',1102],['Tempoross',488],['Barrows Chests',301]],gains:[0,12,88,640]},
+    {name:'Kraken Kid',total:1730,bosses:[['Kraken',1390],['Thermy',211],['Cerberus',88]],gains:[18,18,150,1390]},
+    {name:'Slow Prayer',total:944,bosses:[['Barrows Chests',512],['Hespori',230],['Obor',202]],gains:[0,0,6,230]},
+    {name:'Ironfoot',total:418,bosses:[['Wintertodt',302],['Tempoross',116]],gains:[0,9,9,418]},
+    {name:'Teak Plank',total:127,bosses:[['Wintertodt',127]],gains:[0,0,0,127]});
+  const extras='Moss Gnome|Iron Oak|Red Chins|Tuna Pie|Barrows Bob|Ash Vale|Rune Fern|Nieve|Scape Goat|Ava|Frost Bite|Clue Hunter|Oak Logs|Sand Crab|Wyrmwood|Karamja|Lunar Isle|Rune Raven|Wild Pie|Dragon Axe|Swift Kit|Mint Leaf|Blue Moon|Rune Boots|KQ Queen|Beaver|Dark Bow|Pure Ess|Bank Alt|Rock Cake|Saradomin'.split('|');
+  extras.forEach((name,i)=>this.friends.push(this.sample(name,i<29?410-10*i:0,i)));
+  this.friends.sort((a,b)=>b.total-a.total);
+  this.state={history:[{"name": "b0aty", "total": 75328, "bosses": [["Zulrah", 21043], ["Vorkath", 15210]], "gains": [0, 0, 0, 0], "breakdown": []}, {"name": "AB inbev", "total": 24830, "bosses": [["General Graardor", 3076], ["Duke Sucellus", 3055]], "gains": [0, 0, 0, 0], "breakdown": []}],friends:true,query:'',card:this.me,open:'6hit',period:0,progress:0,wait:'',zeros:false,confirm:false};
+  this.ready=0;
+ }
+ sample(name,total,i){
+  const pool=Object.keys(this.icons);
+  return {name,total,bosses:total?[.42,.27,.15].map((v,j)=>[pool[(i+j)%pool.length],Math.floor(v*total)]):[],gains:[0,4,12,30]};
+ }
+ move(where){
+  if(typeof document==='undefined')return;
+  setTimeout(()=>{
+   const list=document.getElementById('list');
+   if(!list)return;
+   if(where==='open')list.querySelector('article')?.scrollIntoView({block:'nearest'});
+   else list.scrollTop=where==='end'?list.scrollHeight:0;
+  },30);
+ }
+ search(){
+  const name=this.state.query.trim().replace(/_/g,' ');
+  if(!name)return;
+  clearTimeout(this.pending);
+  this.setState({query:''});
+  const lookup=()=>{
+   const ms=this.ready-Date.now();
+   if(ms>0){
+    this.setState({wait:'Search in '+Math.ceil(ms/1000)+'s…'});
+    this.pending=setTimeout(lookup,Math.min(ms,1000));return;
+   }
+   this.ready=Date.now()+2000;
+   const history=this.state.history.slice();
+   let p=this.friends.concat(history).find(p=>p.name.toLowerCase()===name.toLowerCase());
+   if(!p){
+    const seed=Array.from(name).reduce((a,c)=>a+c.charCodeAt(0),0);
+    p=this.sample(name,seed*4,seed);
+    history.push(p);history.sort((a,b)=>b.total-a.total);
+   }
+   this.setState({friends:this.friends.includes(p),history,card:p,open:p.name,period:0,zeros:this.state.zeros||!p.total,wait:'',confirm:false});
+   this.move('open');
+  };
+  lookup();
+ }
+ action(){
+  if(!this.state.friends){
+   if(!this.state.history.length)return;
+   clearTimeout(this.reset);
+   if(this.state.confirm)this.setState({history:[],card:this.me,confirm:false,open:''});
+   else{this.setState({confirm:true});this.reset=setTimeout(()=>this.setState({confirm:false}),3000)}
+   return;
+  }
+  if(this.state.progress)return;
+  let progress=1;
+  this.setState({progress});
+  const tick=()=>{
+   this.friends[progress-1].fresh=true;
+   progress++;
+   this.setState({progress:progress>this.friends.length?0:progress});
+   if(progress<=this.friends.length)this.tickTimer=setTimeout(tick,250);
+  };
+  this.tickTimer=setTimeout(tick,250);
+ }
+ row(p,i){
+  const s=this.state,expanded=s.open===p.name;
+  const boss=p.bosses[0]?.[0],format=n=>n.toLocaleString('en-US');
+  const row={name:p===this.me?'6hit (me)':p.name,rank:i+1,total:format(p.total),icon:this.icons[boss],boss,hasIcon:!!boss,zero:!boss,
+   age:p.fresh?'just now':(p===this.me?2:2+i*3)+' min ago',color:p===this.me?'color:var(--selectedText)':'color:var(--pale)',
+   open:String(expanded),expanded,toggle:()=>{this.setState({open:expanded?'':p.name,card:p,period:0});if(!expanded)this.move('open')}};
+  if(!expanded||!boss)return row;
+  row.bosses=p.bosses.map(([name,n])=>({name,value:format(n),icon:this.icons[name]}));
+  row.periods=['Today','Week','Month','Year'].map((label,j)=>({label,value:'+'+format(p.gains[j]),active:String(s.period===j),choose:()=>{this.setState({period:j});this.move('open')}}));
+  const amount=p.gains[s.period];
+  const known=p.breakdown||[[boss,p.gains[0]]];
+  const unknown=amount-known.reduce((sum,b)=>sum+b[1],0);
+  row.lines=known.filter(b=>b[1]).map(([name,n])=>({name,value:'+'+format(n),icon:this.icons[name],hasIcon:true}));
+  if(unknown>0)row.lines.push({name:'Earlier, boss unknown',value:'+'+format(unknown),hasIcon:false});
+  if(!amount)row.lines=[{name:'No gains this period',value:'',hasIcon:false}];
+  return row;
+ }
+ renderVals(){
+  const s=this.state,p=s.card,f=s.friends,base=this.props.theme||'modern';
+  const theme=s.override===base?s.theme:base;
+  const status=s.wait||(s.progress?'Refreshing '+s.progress+'/'+this.friends.length:'');
+  const tab=friends=>{this.setState({friends,open:'',confirm:false});this.move('start')};
+  const rows=(f?this.friends.filter(p=>s.zeros||p.total):s.history).map((p,i)=>this.row(p,i));
+  return {theme,swap:()=>this.setState({override:base,theme:theme==='modern'?'runelite':'modern'}),
+   query:s.query,typeQuery:e=>this.setState({query:e.target.value}),enter:e=>{if(e.key==='Enter')this.search()},search:()=>this.search(),
+   icon:this.icons[p.bosses[0]?.[0]],hasIcon:!!p.total,name:p===this.me?'6hit (me)':p.name,total:p.total.toLocaleString('en-US'),away:p!==this.me,
+   home:()=>{this.setState({card:this.me,friends:true,open:'6hit',period:0,confirm:false});this.move('start')},
+   friendsActive:String(f),historyActive:String(!f),isFriends:f,friendsTab:()=>tab(true),historyTab:()=>tab(false),
+   count:f?this.friends.length+' friends':s.history.length+' searched',actionLabel:f?'Refresh':s.confirm?'Confirm clear':'Clear history',
+   action:()=>this.action(),status,busy:!!status,rows,empty:!rows.length,zeros:s.zeros,
+   toggleZeros:()=>{const zeros=!s.zeros;this.setState({zeros});this.move(zeros?'end':'start')}};
+ }
+}
+</script>
+<script>
+// Offline preview for browsers without the canvas support runtime.
+if(typeof DCLogic==='undefined'){
+ const dc=document.querySelector('x-dc'), template=dc.querySelector('main').cloneNode(true);
+ const logic=document.querySelector('[data-dc-script]');
+ const options=JSON.parse(logic.dataset.props).theme;
+ class Preview{
+  constructor(props){this.props=props}
+  setState(change){Object.assign(this.state,change);draw()}
+ }
+ const Panel=new Function('DCLogic',logic.textContent+'; return Component')(Preview);
+ const theme=new URLSearchParams(location.search).get('theme');
+ const app=new Panel({theme:options.options.includes(theme)?theme:options.default});
+ function bind(node,scope){
+  const read=path=>path.trim().split('.').reduce((value,k)=>value?.[k],scope);
+  const val=s=>read(s.slice(2,-2));
+  if(node.nodeType===3){node.data=node.data.replace(/{{(.*?)}}/g,(_,key)=>read(key)??'');return}
+  if(node.nodeType!==1)return;
+  if(node.tagName==='SC-FOR'){
+   for(const item of val(node.getAttribute('list'))||[]){
+    const group=document.createDocumentFragment();
+    for(const child of node.childNodes)group.append(child.cloneNode(true));
+    for(const child of [...group.childNodes])bind(child,{...scope,[node.getAttribute('as')]:item});
+    node.before(group);
+   }
+   node.remove();return;
+  }
+  if(node.tagName==='SC-IF'&&!val(node.getAttribute('value'))){node.remove();return}
+  for(const a of [...node.attributes]){
+   if(!a.value.startsWith('{{'))continue;
+   const v=val(a.value),key=a.name;
+   node.removeAttribute(key);
+   if(key.startsWith('on')){
+    const event=key==='onchange'&&node.type==='search'?'input':key.slice(2);
+    node.addEventListener(event,v);
+   }else if(key==='checked')node.checked=v;
+   else if(v!=null)node.setAttribute(key,v);
+  }
+  for(const child of [...node.childNodes])bind(child,scope);
+  if(node.tagName==='SC-IF')node.replaceWith(...node.childNodes);
+ }
+ function draw(){
+  const old=dc.querySelector('main'),pos=old.querySelector('#list').scrollTop;
+  const input=document.activeElement,typing=input.type==='search',caret=input.selectionStart;
+  const main=template.cloneNode(true);
+  bind(main,app.renderVals());
+  old.replaceWith(main);
+  main.querySelector('#list').scrollTop=pos;
+  if(typing){const field=main.querySelector('input');field.focus();field.setSelectionRange(caret,caret)}
+ }
+ draw();
+}
+</script>
+</body></html>
