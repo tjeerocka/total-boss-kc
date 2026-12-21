@@ -19,7 +19,6 @@ import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.SwingConstants;
@@ -43,6 +42,8 @@ class BossHighscorePanel extends PluginPanel
 	private final JLabel selectedNameLabel = new JLabel();
 	private final JLabel selectedTotalLabel = new JLabel();
 	private final JLabel statusLabel = new JLabel(" ");
+	// Rank among friends and kills today of the player on the card
+	private JLabel cardInfoLabel;
 	private final JPanel friendsList = createListPanel();
 	private final JPanel historyList = createListPanel();
 
@@ -132,7 +133,7 @@ class BossHighscorePanel extends PluginPanel
 			searchField.setText("");
 		});
 
-		JLabel caption = smallLabel("Total boss kills", theme.accent);
+		cardInfoLabel = smallLabel(" ", theme.accent);
 		selectedNameLabel.setForeground(Color.WHITE);
 		selectedNameLabel.setFont(theme.fonts.regular);
 		selectedTotalLabel.setForeground(theme.count);
@@ -141,7 +142,7 @@ class BossHighscorePanel extends PluginPanel
 		JPanel card = new JPanel(new BorderLayout(0, 2));
 		card.setBackground(theme.panel);
 		card.setBorder(theme.card(6));
-		card.add(caption, BorderLayout.NORTH);
+		card.add(cardInfoLabel, BorderLayout.NORTH);
 		card.add(selectedNameLabel, BorderLayout.WEST);
 		card.add(selectedTotalLabel, BorderLayout.EAST);
 
@@ -178,7 +179,7 @@ class BossHighscorePanel extends PluginPanel
 		JButton refreshButton = theme.button("Refresh friends");
 		refreshButton.addActionListener(e -> actions.refreshFriends());
 		JButton clearButton = theme.button("Clear history");
-		clearButton.addActionListener(e -> confirmClearHistory());
+		ClickTwice.install(clearButton, "Click again to clear", actions::clearHistory);
 
 		tabContent.setOpaque(false);
 		tabContent.add(listWithButton(friendsList, refreshButton), FRIENDS);
@@ -223,7 +224,7 @@ class BossHighscorePanel extends PluginPanel
 	private void rebuild()
 	{
 		fillList(friendsList, state.getFriends(), false, "Log in to load your friends list");
-		fillList(historyList, state.getHistory(), true, "Search a player to start");
+		fillList(historyList, state.getHistory(), true, "Search a name above or use Boss lookup");
 		showSelected();
 		revalidate();
 		repaint();
@@ -231,6 +232,7 @@ class BossHighscorePanel extends PluginPanel
 
 	private void showSelected()
 	{
+		cardInfoLabel.setText(cardInfo(unsaved != null ? unsaved.getName() : selectedName));
 		if (unsaved != null)
 		{
 			selectedNameLabel.setText(unsaved.getName());
@@ -251,6 +253,23 @@ class BossHighscorePanel extends PluginPanel
 			selectedNameLabel.setText(selectedName == null ? "Search a player" : selectedName);
 			selectedTotalLabel.setText(selectedName == null ? "" : "0");
 		}
+	}
+
+	private String cardInfo(String name)
+	{
+		if (name == null)
+		{
+			return "Total boss kills";
+		}
+		int rank = state.friendRank(name);
+		String place = rank > 0 ? "#" + rank + " of " + state.getFriends().size() + " friends" : "Total boss kills";
+		int today = gainToday(name);
+		return today > 0 ? place + ", +" + formatKills(today) + " today" : place;
+	}
+
+	private int gainToday(String name)
+	{
+		return state.gain(name, GainPeriod.TODAY, LocalDate.now(), ZoneId.systemDefault());
 	}
 
 	private void fillList(JPanel list, List<PlayerTotals> players, boolean removable, String emptyHint)
@@ -277,9 +296,9 @@ class BossHighscorePanel extends PluginPanel
 		JLabel rankLabel = smallLabel(rankText, theme.accent);
 		rankLabel.setPreferredSize(new Dimension(16, 0));
 
-		boolean isSelf = player.getName().equalsIgnoreCase(state.getSelf());
+		boolean isSelf = state.isSelf(player.getName());
 		JLabel nameLabel = new JLabel(isSelf ? player.getName() + " (me)" : player.getName());
-		nameLabel.setForeground(Color.WHITE);
+		nameLabel.setForeground(isSelf ? theme.gain : Color.WHITE);
 		nameLabel.setFont(theme.fonts.regular);
 
 		JPanel nameAndUpdated = new JPanel(new GridLayout(2, 1));
@@ -287,9 +306,18 @@ class BossHighscorePanel extends PluginPanel
 		nameAndUpdated.add(nameLabel);
 		nameAndUpdated.add(smallLabel(formatUpdated(player.getUpdatedMillis()), theme.muted));
 
-		JLabel totalLabel = new JLabel(formatKills(player.totalKills(state.getCategories())));
+		JLabel totalLabel = new JLabel(formatKills(player.totalKills(state.getCategories())), SwingConstants.RIGHT);
 		totalLabel.setForeground(theme.count);
 		totalLabel.setFont(theme.fonts.regular);
+
+		int today = gainToday(player.getName());
+		JLabel todayLabel = smallLabel(today > 0 ? "+" + formatKills(today) + " today" : " ", theme.gain);
+		todayLabel.setHorizontalAlignment(SwingConstants.RIGHT);
+
+		JPanel totalAndToday = new JPanel(new GridLayout(2, 1));
+		totalAndToday.setOpaque(false);
+		totalAndToday.add(totalLabel);
+		totalAndToday.add(todayLabel);
 
 		JPanel header = new JPanel(new BorderLayout(6, 0));
 		header.setOpaque(false);
@@ -298,7 +326,7 @@ class BossHighscorePanel extends PluginPanel
 		header.setToolTipText("Left-click for top bosses, right-click to refresh");
 		header.add(rankLabel, BorderLayout.WEST);
 		header.add(nameAndUpdated, BorderLayout.CENTER);
-		header.add(totalLabel, BorderLayout.EAST);
+		header.add(totalAndToday, BorderLayout.EAST);
 		header.addMouseListener(new MouseAdapter()
 		{
 			@Override
@@ -332,10 +360,11 @@ class BossHighscorePanel extends PluginPanel
 		details.setBorder(theme.details(0, 28, 6, 6));
 		details.add(createBossList(player), BorderLayout.CENTER);
 
+		// Gains first: what changed is usually why you open a player
 		PlayerGains gains = state.getGains().get(PlayerStore.key(player.getName()));
 		if (gains != null)
 		{
-			details.add(createGains(gains), BorderLayout.SOUTH);
+			details.add(createGains(gains), BorderLayout.NORTH);
 		}
 		return details;
 	}
@@ -462,17 +491,6 @@ class BossHighscorePanel extends PluginPanel
 		line.add(label, BorderLayout.CENTER);
 		line.add(gainLabel("", kills), BorderLayout.EAST);
 		return line;
-	}
-
-	private void confirmClearHistory()
-	{
-		int choice = JOptionPane.showConfirmDialog(this,
-			"Remove every player from your search history?", "Clear history",
-			JOptionPane.YES_NO_OPTION);
-		if (choice == JOptionPane.YES_OPTION)
-		{
-			actions.clearHistory();
-		}
 	}
 
 	private JPopupMenu rowMenu(String name, boolean removable)

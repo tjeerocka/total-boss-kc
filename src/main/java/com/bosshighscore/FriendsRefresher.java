@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
@@ -35,6 +37,8 @@ class FriendsRefresher
 	private FriendListLoad friendListLoad;
 	private boolean refreshedThisLogin;
 	private ScheduledFuture<?> midnightRefresh;
+	// The newest refresh, whose progress the status line shows
+	private volatile RefreshProgress progress;
 
 	@Inject
 	FriendsRefresher(Client client, ClientThread clientThread, ScheduledExecutorService executor, PlayerStore store,
@@ -113,14 +117,47 @@ class FriendsRefresher
 
 		long now = System.currentTimeMillis();
 		Duration maxAge = Duration.ofHours(config.refreshHours());
+		List<String> due = names.stream()
+			.filter(name -> force || isDue(store.get(name), now, maxAge) || store.lacksBossDetail(name))
+			.collect(Collectors.toList());
+		lookUpAll(due, store::put);
+		presenter.render();
+	}
+
+	/** Looks the players up one per second, saving each with {@code save}, and shows how far along it is. */
+	private void lookUpAll(List<String> names, Consumer<PlayerTotals> save)
+	{
+		if (names.isEmpty())
+		{
+			return;
+		}
+		RefreshProgress current = new RefreshProgress(names.size());
+		progress = current;
+		presenter.setStatus(current.status());
 		for (String name : names)
 		{
-			if (force || isDue(store.get(name), now, maxAge) || store.lacksBossDetail(name))
+			Consumer<PlayerTotals> onFound = totals ->
 			{
-				lookups.lookupBatch(name, this::saveAndRender, missing -> { });
+				save.accept(totals);
+				presenter.render();
+				finished(current);
+			};
+			if (!lookups.lookupBatch(name, onFound, missing -> finished(current)))
+			{
+				// Still queued from an earlier refresh: it saves through that one, but counts as done here
+				finished(current);
 			}
 		}
-		presenter.render();
+	}
+
+	private void finished(RefreshProgress finishedFor)
+	{
+		String status = finishedFor.finishOne();
+		// A newer refresh owns the status line; an older one only finishes its lookups
+		if (finishedFor == progress)
+		{
+			presenter.setStatus(status);
+		}
 	}
 
 	private void scheduleMidnightRefresh()
@@ -136,17 +173,10 @@ class FriendsRefresher
 	private void refreshAtMidnight()
 	{
 		long now = System.currentTimeMillis();
-		for (String name : store.friendNames())
-		{
-			if (isDue(store.get(name), now, Duration.ZERO))
-			{
-				lookups.lookupBatch(name, totals ->
-				{
-					store.putAtMidnight(totals);
-					presenter.render();
-				}, missing -> { });
-			}
-		}
+		List<String> due = store.friendNames().stream()
+			.filter(name -> isDue(store.get(name), now, Duration.ZERO))
+			.collect(Collectors.toList());
+		lookUpAll(due, store::putAtMidnight);
 		scheduleMidnightRefresh();
 	}
 
@@ -205,11 +235,5 @@ class FriendsRefresher
 			names.add(Text.toJagexName(friend.getName()));
 		}
 		return names;
-	}
-
-	private void saveAndRender(PlayerTotals totals)
-	{
-		store.put(totals);
-		presenter.render();
 	}
 }

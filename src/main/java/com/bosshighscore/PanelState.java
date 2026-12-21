@@ -1,5 +1,7 @@
 package com.bosshighscore;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -28,5 +30,30 @@ class PanelState
 			.filter(player -> player.getName().equalsIgnoreCase(name))
 			.findFirst()
 			.orElse(null);
+	}
+
+	/** 1 for the friend with the most kills; 0 for players who aren't a friend. */
+	int friendRank(String name)
+	{
+		for (int i = 0; i < friends.size(); i++)
+		{
+			if (friends.get(i).getName().equalsIgnoreCase(name))
+			{
+				return i + 1;
+			}
+		}
+		return 0;
+	}
+
+	boolean isSelf(String name)
+	{
+		return name.equalsIgnoreCase(self);
+	}
+
+	/** 0 for players without saved gains. */
+	int gain(String name, GainPeriod period, LocalDate today, ZoneId zone)
+	{
+		PlayerGains playerGains = gains.get(PlayerStore.key(name));
+		return playerGains == null ? 0 : playerGains.gain(period, categories, today, zone);
 	}
 }

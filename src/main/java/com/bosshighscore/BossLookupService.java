@@ -63,19 +63,23 @@ class BossLookupService
 		return Math.max(0, lastSearchMillis.get() + SEARCH_COOLDOWN_MILLIS - System.currentTimeMillis());
 	}
 
-	/** For batches like the friends list. */
-	void lookupBatch(String name, Consumer<PlayerTotals> onFound, Consumer<String> onMissing)
+	/**
+	 * For batches like the friends list.
+	 *
+	 * @return false when the player is already queued; neither callback runs for this call then
+	 */
+	boolean lookupBatch(String name, Consumer<PlayerTotals> onFound, Consumer<String> onMissing)
 	{
-		schedule(name, nextBatchMillis, BATCH_SPACING_MILLIS, onFound, onMissing);
+		return schedule(name, nextBatchMillis, BATCH_SPACING_MILLIS, onFound, onMissing);
 	}
 
-	private void schedule(String name, AtomicLong nextSlotMillis, long spacingMillis, Consumer<PlayerTotals> onFound,
+	private boolean schedule(String name, AtomicLong nextSlotMillis, long spacingMillis, Consumer<PlayerTotals> onFound,
 		Consumer<String> onMissing)
 	{
 		String key = name.toLowerCase(Locale.ROOT);
 		if (!queued.add(key))
 		{
-			return;
+			return false;
 		}
 
 		long now = System.currentTimeMillis();
@@ -85,6 +89,7 @@ class BossLookupService
 			queued.remove(key);
 			lookup(name, HiscoreEndpoint.NORMAL, onFound, onMissing);
 		}, slot - now, TimeUnit.MILLISECONDS);
+		return true;
 	}
 
 	private void lookup(String name, HiscoreEndpoint endpoint, Consumer<PlayerTotals> onFound,
