@@ -15,7 +15,6 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.stream.Stream;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -222,7 +221,7 @@ class BossHighscorePanel extends PluginPanel
 
 	private void rebuild()
 	{
-		fillList(friendsList, state.getFriends(), false, "Log in to load your friends list");
+		fillList(friendsList, state.visibleFriends(), false, "Log in to load your friends list");
 		fillList(historyList, state.getHistory(), true, "Search a player to start");
 		showSelected();
 		revalidate();
@@ -238,10 +237,7 @@ class BossHighscorePanel extends PluginPanel
 			return;
 		}
 
-		PlayerTotals selected = Stream.concat(state.getFriends().stream(), state.getHistory().stream())
-			.filter(player -> player.getName().equalsIgnoreCase(selectedName))
-			.findFirst()
-			.orElse(null);
+		PlayerTotals selected = state.findPlayer(selectedName);
 
 		if (selected != null)
 		{

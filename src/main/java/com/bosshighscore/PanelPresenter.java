@@ -10,8 +10,6 @@ import javax.swing.SwingUtilities;
 @Singleton
 class PanelPresenter
 {
-	private static final int FRIENDS_SHOWN = 20;
-
 	private final PlayerStore store;
 	private final BossHighscoreConfig config;
 	private BossHighscorePanel panel;
@@ -32,7 +30,7 @@ class PanelPresenter
 	{
 		Set<BossCategory> categories = countedCategories();
 		PanelState state = new PanelState(
-			Leaderboard.top(store.friends(), categories, FRIENDS_SHOWN),
+			Leaderboard.top(store.friends(), categories, Integer.MAX_VALUE),
 			Leaderboard.top(store.history(), categories, Integer.MAX_VALUE),
 			store.gains(),
 			config.topBossCount(),
