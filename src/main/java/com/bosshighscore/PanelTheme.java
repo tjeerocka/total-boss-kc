@@ -9,8 +9,8 @@ import javax.swing.border.Border;
 import net.runelite.client.ui.ColorScheme;
 
 /**
- * The panel's colours, fonts and edges: RuneLite's flat grey look, the Old School RuneScape stone look, or the flat
- * Modern look with gold accent lines.
+ * The panel's colours, fonts and edges: RuneLite's flat grey look, the Old School RuneScape stone look, the flat
+ * Modern look with gold accent lines, or the flat Futuristic look with cyan lines and corner brackets.
  */
 final class PanelTheme
 {
@@ -19,14 +19,14 @@ final class PanelTheme
 		ColorScheme.DARK_GRAY_COLOR, ColorScheme.LIGHT_GRAY_COLOR, ColorScheme.BRAND_ORANGE,
 		ColorScheme.PROGRESS_COMPLETE_COLOR, ColorScheme.LIGHT_GRAY_COLOR, ColorScheme.LIGHT_GRAY_COLOR,
 		null, null, ColorScheme.DARKER_GRAY_COLOR, ColorScheme.LIGHT_GRAY_COLOR,
-		ColorScheme.DARK_GRAY_HOVER_COLOR, Color.WHITE, null, PanelFonts.RUNESCAPE);
+		ColorScheme.DARK_GRAY_HOVER_COLOR, Color.WHITE, null, PanelFonts.RUNESCAPE, false);
 
 	static final PanelTheme OSRS = new PanelTheme(
 		new Color(0x3b3226), new Color(0x2b241a), new Color(0x332b20),
 		new Color(0x1f1912), new Color(0xff981f), new Color(0xffff00),
 		new Color(0x0dc10d), new Color(0xb8a787), new Color(0xd9cfb8),
 		new Color(0x5c5040), new Color(0x14100b), new Color(0x4a3f30), new Color(0xff981f),
-		new Color(0x5e2a1a), new Color(0xffff00), new Color(0x8a4a32), PanelFonts.RUNESCAPE);
+		new Color(0x5e2a1a), new Color(0xffff00), new Color(0x8a4a32), PanelFonts.RUNESCAPE, false);
 
 	// Cool neutral greys so it doesn't read as a second Old School; every text colour is at least 6.6:1 on every fill
 	static final PanelTheme MODERN = new PanelTheme(
@@ -34,7 +34,15 @@ final class PanelTheme
 		new Color(0x151619), new Color(0xffca62), new Color(0xffe1a0),
 		new Color(0x86e879), new Color(0xbabdc4), new Color(0xf1f2f5),
 		null, null, new Color(0x32343a), new Color(0xe6e8ec),
-		new Color(0x35322a), new Color(0xffd478), new Color(0xffbd46), PanelFonts.SANS);
+		new Color(0x35322a), new Color(0xffd478), new Color(0xffbd46), PanelFonts.SANS, false);
+
+	// Deep navy with cyan lines; every text colour is at least 6.1:1 on every fill
+	static final PanelTheme FUTURISTIC = new PanelTheme(
+		new Color(0x0a0e16), new Color(0x0f1520), new Color(0x121a27),
+		new Color(0x070a10), new Color(0x4fe3ff), new Color(0xe9f7ff),
+		new Color(0x5cffb0), new Color(0x8fa3bf), new Color(0xdce7f5),
+		null, null, new Color(0x182233), new Color(0xcfe3f7),
+		new Color(0x0e2433), new Color(0x8ef0ff), new Color(0x4fe3ff), PanelFonts.SANS_WITH_MONO_NUMBERS, true);
 
 	private static final int TAB_LINE = 2;
 	private static final int CARD_LINE = 1;
@@ -52,6 +60,8 @@ final class PanelTheme
 	final Color muted;
 	final Color pale;
 	final PanelFonts fonts;
+	// Corner brackets on the player card instead of a full outline
+	private final boolean bracketCard;
 
 	// Bevel edges; null for a flat look
 	private final Color edgeLight;
@@ -65,7 +75,7 @@ final class PanelTheme
 
 	private PanelTheme(Color background, Color panel, Color rowAlt, Color inset, Color accent, Color count, Color gain,
 		Color muted, Color pale, Color edgeLight, Color edgeDark, Color button, Color buttonText, Color selected,
-		Color selectedText, Color selectedEdge, PanelFonts fonts)
+		Color selectedText, Color selectedEdge, PanelFonts fonts, boolean bracketCard)
 	{
 		this.background = background;
 		this.panel = panel;
@@ -84,6 +94,7 @@ final class PanelTheme
 		this.selectedText = selectedText;
 		this.selectedEdge = selectedEdge;
 		this.fonts = fonts;
+		this.bracketCard = bracketCard;
 	}
 
 	Border raised(int padding)
@@ -102,6 +113,10 @@ final class PanelTheme
 		if (!hasAccentLines())
 		{
 			return sunken(padding);
+		}
+		if (bracketCard)
+		{
+			return new CornerBracketBorder(selectedEdge, padding);
 		}
 		int inside = padding - CARD_LINE;
 		return BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(selectedEdge, CARD_LINE),

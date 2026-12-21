@@ -308,7 +308,7 @@ class BossHighscorePanel extends PluginPanel
 
 		JLabel totalLabel = new JLabel(formatKills(player.totalKills(state.getCategories())), SwingConstants.RIGHT);
 		totalLabel.setForeground(theme.count);
-		totalLabel.setFont(theme.fonts.regular);
+		totalLabel.setFont(theme.fonts.count);
 
 		int today = gainToday(player.getName());
 		JLabel todayLabel = smallLabel(today > 0 ? "+" + formatKills(today) + " today" : " ", theme.gain);
