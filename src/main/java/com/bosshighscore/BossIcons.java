@@ -13,11 +13,16 @@ import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import net.runelite.client.hiscore.HiscoreSkill;
 import net.runelite.client.hiscore.HiscoreSkillType;
+import net.runelite.client.util.ImageUtil;
 
-/** Uses the same game sprites as RuneLite's Hiscores panel. Access the icon cache on Swing only. */
+/**
+ * Uses the same game sprites as RuneLite's Hiscores panel. A boss without a sprite, or one still loading, shows the
+ * plugin's own icon, so the icon slot is never empty. Access the icon cache on Swing only.
+ */
 final class BossIcons
 {
-	private static final int SIZE = 18;
+	static final int SIZE = 18;
+	private static final ImageIcon PLACEHOLDER = scaled(ImageUtil.loadImageResource(BossIcons.class, "icon.png"));
 	private final Map<String, Integer> sprites = new HashMap<>();
 	private final Map<Integer, ImageIcon> icons = new HashMap<>();
 	// Labels waiting for a sprite that is still loading, so each sprite is requested once
@@ -38,19 +43,15 @@ final class BossIcons
 
 	void addTo(JLabel label, String boss)
 	{
-		Integer id = sprites.get(boss);
-		if (id == null)
-		{
-			return;
-		}
-
-		ImageIcon cached = icons.get(id);
+		Integer id = boss == null ? null : sprites.get(boss);
+		ImageIcon cached = id == null ? PLACEHOLDER : icons.get(id);
 		if (cached != null)
 		{
 			label.setIcon(cached);
 			return;
 		}
 
+		label.setIcon(PLACEHOLDER);
 		List<JLabel> labels = waiting.get(id);
 		if (labels != null)
 		{
@@ -66,13 +67,18 @@ final class BossIcons
 	private void loaded(int id, BufferedImage image)
 	{
 		List<JLabel> labels = waiting.remove(id);
-		// Not in the game cache yet (e.g. before login): leave the name as text and try again on the next rebuild
+		// Not in the game cache yet (e.g. before login): keep the placeholder and try again on the next rebuild
 		if (image == null || labels == null)
 		{
 			return;
 		}
-		ImageIcon icon = new ImageIcon(image.getScaledInstance(SIZE, SIZE, Image.SCALE_AREA_AVERAGING));
+		ImageIcon icon = scaled(image);
 		icons.put(id, icon);
 		labels.forEach(label -> label.setIcon(icon));
+	}
+
+	private static ImageIcon scaled(BufferedImage image)
+	{
+		return new ImageIcon(image.getScaledInstance(SIZE, SIZE, Image.SCALE_AREA_AVERAGING));
 	}
 }

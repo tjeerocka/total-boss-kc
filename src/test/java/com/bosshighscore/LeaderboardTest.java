@@ -54,6 +54,16 @@ public class LeaderboardTest
 		assertEquals(Arrays.asList("Alice", "bob"), names(top));
 	}
 
+	@Test
+	public void withoutKillsListsTheRestByName()
+	{
+		List<PlayerTotals> rest = Leaderboard.withoutKills(Arrays.asList(
+			player("Moss Gnome"), player("tjeerocka", pvm(2866)), player("bank alt")
+		), ALL);
+
+		assertEquals(Arrays.asList("bank alt", "Moss Gnome"), names(rest));
+	}
+
 	private static BossKills pvm(int kills)
 	{
 		return new BossKills("Zulrah", kills);

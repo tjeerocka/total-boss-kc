@@ -2,7 +2,7 @@ package com.bosshighscore;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import java.awt.image.BufferedImage;
@@ -64,7 +64,7 @@ public class BossIconsTest
 	}
 
 	@Test
-	public void missingSpriteKeepsTextAndIsRequestedAgain() throws Exception
+	public void missingSpriteKeepsPlaceholderAndIsRequestedAgain() throws Exception
 	{
 		List<Integer> requested = new ArrayList<>();
 		BossIcons icons = new BossIcons((id, callback) ->
@@ -76,14 +76,14 @@ public class BossIconsTest
 		SwingUtilities.invokeAndWait(() -> icons.addTo(label, "Kraken"));
 		SwingUtilities.invokeAndWait(() ->
 		{
-			assertNull(label.getIcon());
+			assertNotNull(label.getIcon());
 			icons.addTo(new JLabel(), "Kraken");
 			assertEquals(2, requested.size());
 		});
 	}
 
 	@Test
-	public void reusesLoadedIconAndLeavesUnknownBossAsText() throws Exception
+	public void reusesLoadedIconAndGivesUnknownBossThePlaceholder() throws Exception
 	{
 		List<Integer> requested = new ArrayList<>();
 		BossIcons icons = new BossIcons((id, callback) ->
@@ -99,7 +99,8 @@ public class BossIconsTest
 			assertNotNull(label.getIcon());
 			JLabel unknown = new JLabel();
 			icons.addTo(unknown, "Unknown boss");
-			assertNull(unknown.getIcon());
+			assertNotNull(unknown.getIcon());
+			assertNotSame(label.getIcon(), unknown.getIcon());
 			assertEquals(1, requested.size());
 		});
 	}

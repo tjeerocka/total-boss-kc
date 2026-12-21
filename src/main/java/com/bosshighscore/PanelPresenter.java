@@ -1,6 +1,7 @@
 package com.bosshighscore;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -29,13 +30,15 @@ class PanelPresenter
 	void render()
 	{
 		Set<BossCategory> categories = countedCategories();
+		List<PlayerTotals> friends = store.friends();
 		PanelState state = new PanelState(
-			Leaderboard.top(store.friends(), categories, Integer.MAX_VALUE),
+			Leaderboard.top(friends, categories, Integer.MAX_VALUE),
 			Leaderboard.top(store.history(), categories, Integer.MAX_VALUE),
 			store.gains(),
 			config.topBossCount(),
 			categories,
-			store.self());
+			store.self(),
+			Leaderboard.withoutKills(friends, categories));
 		SwingUtilities.invokeLater(() -> panel.render(state));
 	}
 

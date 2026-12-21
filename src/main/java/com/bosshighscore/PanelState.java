@@ -14,7 +14,8 @@ import lombok.Value;
 class PanelState
 {
 	static final PanelState EMPTY = new PanelState(
-		Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(), 5, Collections.emptySet(), null);
+		Collections.emptyList(), Collections.emptyList(), Collections.emptyMap(), 5, Collections.emptySet(), null,
+		Collections.emptyList());
 
 	List<PlayerTotals> friends;
 	List<PlayerTotals> history;
@@ -23,10 +24,13 @@ class PanelState
 	Set<BossCategory> categories;
 	/** The name you're logged in with, or null. */
 	String self;
+	/** Friends with no kills in the counted categories, by name; shown only when asked for. */
+	List<PlayerTotals> friendsWithoutKills;
 
 	PlayerTotals findPlayer(String name)
 	{
-		return Stream.concat(friends.stream(), history.stream())
+		return Stream.of(friends, history, friendsWithoutKills)
+			.flatMap(List::stream)
 			.filter(player -> player.getName().equalsIgnoreCase(name))
 			.findFirst()
 			.orElse(null);

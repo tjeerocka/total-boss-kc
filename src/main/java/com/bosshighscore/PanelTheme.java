@@ -68,7 +68,8 @@ final class PanelTheme
 	private final Color edgeDark;
 	private final Color button;
 	private final Color buttonText;
-	private final Color selected;
+	/** Background of the selected tab and the open row. */
+	final Color selected;
 	private final Color selectedText;
 	// Bevel highlight of the selected tab, or in a flat look the accent line on tabs, card and details; null for none
 	private final Color selectedEdge;

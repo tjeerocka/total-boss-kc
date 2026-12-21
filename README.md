@@ -3,14 +3,16 @@
 RuneLite plugin. The official hiscores have no total boss kill count, so this adds it up.
 
 - Side panel: search a player for their total boss kills
-- Friends tab: you and all your friends ranked by total, with kills gained today, refreshed on login when older than the configured hours (progress shown while it runs)
-- Player card: total, place among your friends and kills today
-- History tab: players you searched, most kills first. Right-click to remove one, or clear them all
+- Friends tab: you and all your friends ranked by total, each with their most-killed boss icon and kills gained today, refreshed on login when older than the configured hours (progress shown while it runs)
+- Player card: you by default, with your total, place among your friends and kills today. Searching or opening someone shows them; the Me button brings you back
+- History tab: players you searched, most kills first. Right-click to remove one, or clear them all (click twice to confirm)
+- Show friends without kills: a checkbox under the Friends list
 - Right-click a name in either tab to refresh just that player
 - On Leagues, Deadman and other worlds with their own hiscores, searches and Boss lookup use those hiscores; the result is shown but not saved
 - Name changes of you and your friends are picked up automatically; your own name shows as (me)
 - Left-click a name for their gains (today, this week, month and year) and top bosses (count set in config)
-- Click Today, Week, Month or Year to see every boss that went up in that period
+- Today, Week, Month and Year are tabs; the selected one lists every boss that went up in that period
+- Panel style in config: Old School, RuneLite, Modern or Futuristic
 - Config toggles for what counts: PvM bosses, skilling bosses (Wintertodt, Tempoross, Zalcano), raids (incl. The Fractured Archive)
 - Right-click a player name (chat, friends list, players in the world) for "Boss lookup"
 

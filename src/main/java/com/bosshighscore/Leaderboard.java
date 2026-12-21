@@ -25,4 +25,13 @@ final class Leaderboard
 			.limit(limit)
 			.collect(Collectors.toList());
 	}
+
+	/** The players {@link #top} leaves out, by name, for the "Show friends without kills" list. */
+	static List<PlayerTotals> withoutKills(Collection<PlayerTotals> players, Set<BossCategory> categories)
+	{
+		return players.stream()
+			.filter(player -> player.totalKills(categories) == 0)
+			.sorted(Comparator.comparing(PlayerTotals::getName, String.CASE_INSENSITIVE_ORDER))
+			.collect(Collectors.toList());
+	}
 }

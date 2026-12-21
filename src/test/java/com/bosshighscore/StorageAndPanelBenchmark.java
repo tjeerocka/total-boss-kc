@@ -82,7 +82,7 @@ public class StorageAndPanelBenchmark
 		return new PanelState(
 			Leaderboard.top(friends, ALL, Integer.MAX_VALUE),
 			Leaderboard.top(history, ALL, Integer.MAX_VALUE),
-			new HashMap<>(gains), 5, ALL, null);
+			new HashMap<>(gains), 5, ALL, null, Collections.emptyList());
 	}
 
 	/** Same steps as a real render: rebuild every row, then lay the panel out, with the top friend's dropdown open. */

@@ -28,7 +28,7 @@ public class PanelStateTest
 			friends.add(player("Friend " + rank, 100 - rank));
 		}
 		PanelState state = new PanelState(friends, Collections.singletonList(player("b0aty", 75328)),
-			Collections.emptyMap(), 5, ALL, null);
+			Collections.emptyMap(), 5, ALL, null, Collections.emptyList());
 
 		assertEquals(75, state.findPlayer("friend 25").totalKills(ALL));
 		assertEquals(75328, state.findPlayer("B0aty").totalKills(ALL));
@@ -39,7 +39,7 @@ public class PanelStateTest
 	public void ranksFriendsAndLeavesOthersUnranked()
 	{
 		PanelState state = new PanelState(Arrays.asList(player("Zezima", 90), player("6hit", 50)),
-			Collections.singletonList(player("b0aty", 75328)), Collections.emptyMap(), 5, ALL, "6hit");
+			Collections.singletonList(player("b0aty", 75328)), Collections.emptyMap(), 5, ALL, "6hit", Collections.emptyList());
 
 		assertEquals(2, state.friendRank("6HIT"));
 		assertEquals(0, state.friendRank("b0aty"));
@@ -55,7 +55,7 @@ public class PanelStateTest
 		PlayerGains gains = PlayerGains.first(player("6hit", 50, morning).snapshot())
 			.record(player("6hit", 96, morning + 3_600_000).snapshot(), zone);
 		PanelState state = new PanelState(Collections.singletonList(player("6hit", 96)), Collections.emptyList(),
-			Collections.singletonMap("6hit", gains), 5, ALL, null);
+			Collections.singletonMap("6hit", gains), 5, ALL, null, Collections.emptyList());
 
 		LocalDate today = LocalDate.of(2026, 12, 21);
 		assertEquals(46, state.gain("6Hit", GainPeriod.TODAY, today, zone));
