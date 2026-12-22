@@ -1,7 +1,6 @@
 package com.bosshighscore;
 
 import com.google.gson.reflect.TypeToken;
-import java.lang.reflect.Type;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -21,12 +20,15 @@ class SavedPlayers
 	// Older versions kept all players together under these two keys
 	private static final String OLD_TOTALS_KEY = "players";
 	private static final String OLD_GAINS_KEY = "gains";
-	private static final Type OLD_TOTALS_TYPE = new TypeToken<Map<String, PlayerTotals>>()
-	{
-	}.getType();
-	private static final Type OLD_GAINS_TYPE = new TypeToken<Map<String, PlayerGains>>()
-	{
-	}.getType();
+	private static final TypeToken<SavedPlayer> PLAYER_TYPE = TypeToken.get(SavedPlayer.class);
+	private static final TypeToken<Map<String, PlayerTotals>> OLD_TOTALS_TYPE =
+		new TypeToken<Map<String, PlayerTotals>>()
+		{
+		};
+	private static final TypeToken<Map<String, PlayerGains>> OLD_GAINS_TYPE =
+		new TypeToken<Map<String, PlayerGains>>()
+		{
+		};
 
 	private final ConfigJson config;
 
@@ -47,7 +49,7 @@ class SavedPlayers
 		Map<String, SavedPlayer> players = new HashMap<>();
 		for (String configKey : config.keysStartingWith(PREFIX))
 		{
-			SavedPlayer player = config.read(configKey, SavedPlayer.class);
+			SavedPlayer player = config.read(configKey, PLAYER_TYPE);
 			if (player != null && (player.getTotals() != null || player.getGains() != null))
 			{
 				players.put(configKey.substring(PREFIX.length()), player);

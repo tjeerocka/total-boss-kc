@@ -2,7 +2,6 @@ package com.bosshighscore;
 
 import com.google.common.collect.ImmutableSet;
 import com.google.gson.reflect.TypeToken;
-import java.lang.reflect.Type;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -28,12 +27,12 @@ class PlayerStore
 	private static final Set<String> KEYS = ImmutableSet.of(HISTORY_KEY, FRIENDS_KEY, ACCOUNTS_KEY, SELF_KEY);
 	private static final int HISTORY_LIMIT = 50;
 	private static final Duration KEEP_UNUSED = Duration.ofDays(60);
-	private static final Type ACCOUNTS_TYPE = new TypeToken<Map<String, String>>()
+	private static final TypeToken<Map<String, String>> ACCOUNTS_TYPE = new TypeToken<Map<String, String>>()
 	{
-	}.getType();
-	private static final Type NAMES_TYPE = new TypeToken<List<String>>()
+	};
+	private static final TypeToken<List<String>> NAMES_TYPE = new TypeToken<List<String>>()
 	{
-	}.getType();
+	};
 
 	private final ConfigJson config;
 	private final SavedPlayers savedPlayers;

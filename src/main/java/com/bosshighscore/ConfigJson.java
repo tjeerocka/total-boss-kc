@@ -1,7 +1,7 @@
 package com.bosshighscore;
 
 import com.google.gson.Gson;
-import java.lang.reflect.Type;
+import com.google.gson.reflect.TypeToken;
 import java.util.List;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
@@ -37,7 +37,7 @@ class ConfigJson
 	}
 
 	/** @return null when nothing is saved under the key, or when it's damaged */
-	<T> T read(String key, Type type)
+	<T> T read(String key, TypeToken<T> type)
 	{
 		String json = readText(key);
 		if (json == null)
@@ -46,7 +46,7 @@ class ConfigJson
 		}
 		try
 		{
-			return gson.fromJson(json, type);
+			return gson.fromJson(json, type.getType());
 		}
 		catch (RuntimeException e)
 		{

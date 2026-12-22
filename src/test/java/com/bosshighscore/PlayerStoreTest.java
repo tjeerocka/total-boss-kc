@@ -21,6 +21,27 @@ public class PlayerStoreTest
 	private final PlayerStore store = config.newStore();
 
 	@Test
+	public void everythingSavedIsBackAfterARestart()
+	{
+		store.setSelf(42, "Furor Ferri");
+		store.setFriends(Arrays.asList("Furor Ferri", "Jern Henrik"));
+		store.put(player("Jern Henrik", 23434, System.currentTimeMillis()));
+		store.addToHistory("Jern Henrik");
+
+		PlayerStore restarted = config.newStore();
+
+		assertEquals("Furor Ferri", restarted.self());
+		assertEquals(Arrays.asList("Furor Ferri", "Jern Henrik"), restarted.friendNames());
+		assertEquals(Collections.singletonList("Jern Henrik"), names(restarted.history()));
+		assertEquals(store.gains(), restarted.gains());
+
+		// The account's old name is still known, so its next name change carries over
+		restarted.put(player("Furor Ferri", 5, System.currentTimeMillis()));
+		restarted.setSelf(42, "New Name");
+		assertEquals("New Name", restarted.get("New Name").getName());
+	}
+
+	@Test
 	public void ignoresLateLookupsAfterClose()
 	{
 		store.close();
